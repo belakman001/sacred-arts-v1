@@ -56,7 +56,9 @@ public class RequestSpiritScanPacket {
             if (cap.isPresent()) {
                 var data = cap.get();
                 if (data.isEnrolled()) {
-                    path = Path.byId(data.getPath().getId()).getDisplayName().getString();
+                    path = data.hasPath()
+                            ? Path.byId(data.getPath().getId()).getDisplayName().getString()
+                            : "Pure";
                     stage = data.getStage().getDisplayName().getString();
                     lvl = data.getLevel();
                 } else {

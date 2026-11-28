@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "minecraft:glass_bottle"},
+    {"item": "sacredarts:madra_pill"},
+    {"item": "minecraft:glow_berries"}
+  ],
+  "result": {
+    "item": "sacredarts:channel_elixir",
+    "count": 1
+  }
+}

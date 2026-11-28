@@ -58,4 +58,11 @@ public class ModEntities {
                     .sized(0.6F, 0.7F)
                     .clientTrackingRange(10)
                     .build("sacred_fox"));
+
+    public static final RegistryObject<EntityType<SandviperEntity>> SANDVIPER =
+            TYPES.register("sandviper", () -> EntityType.Builder
+                    .<SandviperEntity>of(SandviperEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 0.35F)
+                    .clientTrackingRange(8)
+                    .build("sandviper"));
 }

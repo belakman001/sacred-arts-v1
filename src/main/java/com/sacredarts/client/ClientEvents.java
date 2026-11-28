@@ -49,6 +49,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(SacredFoxModel.LAYER_LOCATION, SacredFoxModel::createBodyLayer);
+            event.registerLayerDefinition(SandviperModel.LAYER_LOCATION, SandviperModel::createBodyLayer);
         }
 
         @SubscribeEvent
@@ -59,6 +60,7 @@ public class ClientEvents {
             event.registerEntityRenderer(ModEntities.NEEDLE.get(), ThrownItemRenderer::new);
             event.registerEntityRenderer(ModEntities.REMNANT.get(), ParticleOnlyRenderer::new);
             event.registerEntityRenderer(ModEntities.SACRED_FOX.get(), SacredFoxRenderer::new);
+            event.registerEntityRenderer(ModEntities.SANDVIPER.get(), SandviperRenderer::new);
         }
     }
 

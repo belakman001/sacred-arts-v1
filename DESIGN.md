@@ -30,6 +30,37 @@ abilities → dual progression (power mastery + character stats) → in-game goa
   but leaves you vulnerable — the core risk/reward beat.
 - All numbers data-driven via server config.
 
+## Cycling techniques (designed 2026-11-25, not yet built)
+
+Everyone starts with the **same** cycling technique — Lindon's own self-created one,
+clunky and inefficient, but it works. It carries you up through **Jade**. You **cannot
+advance to Lowgold or higher** unless you find a better cycling technique.
+
+**The three better techniques (more may be added later):**
+1. **Heaven and Earth Purification Wheel** — harder and slower, but it refines the
+   madra instead of just moving it faster. Over time it grows the core's capacity
+   (bigger madra pool). The capacity technique.
+2. **(Placeholder name)** — the opposite. It does not really grow the madra pool,
+   but it makes **passive regeneration faster**. The regen technique.
+3. **(Placeholder name)** — a **balance** between the two: some capacity growth,
+   some faster regen. The balanced technique.
+
+**Aura matching (applies to active cycling):**
+- Cycling in aura that is **not** part of your Path **hurts you**.
+- Cycling in an area rich in your Path's vital aura **refills your core faster**.
+
+**Natural treasures:** every aura type has a natural treasure that gives off its aura
+the way swords give off sword aura when held or lying on the ground. **3 tiers** of
+each treasure — like better swords, higher tiers produce better / more aura.
+
+**Answers (2026-11-25):**
+- **Learning a better technique:** found in a **new structure like the shrine** (a
+  technique structure). Possibly also a **wandering teacher** — to be worked on later.
+- **Mismatched aura hurt:** **health damage** while actively cycling mismatched aura;
+  it damages your **channels** — the channel-damage mechanic needs further development.
+- **Natural treasures:** **items you carry**, found in **structure loot tables**,
+  **can be placed**, covering **all 12 aura types**.
+
 ## Advancement ladder
 
 | Stage | Trial to advance | Unlock |
@@ -45,6 +76,125 @@ abilities → dual progression (power mastery + character stats) → in-game goa
 
 v1 MVP caps playable advancement at **Truegold**; the Lord realm and beyond ship in v2
 (data structures built to support them from day one).
+
+## Stage-by-stage redesign (2026-11-25, in progress)
+
+### Foundation → Copper
+- **Path choice moves to Copper — a free pick.** You do NOT choose a Path at Foundation.
+  You start **pure** (pure madra only) and choose your Path freely among the available
+  Paths. More Paths will be added later, so there will be more choices.
+- **Correction (2026-11-25):** you can choose your Path **at any time from Copper
+  until Jade**, as long as you have a **Path Manual** — the Foundation Manual, renamed.
+  The Path Manual is consumed when you choose. The choice is NOT locked to the Copper
+  advancement moment. To advance from **Jade to Gold you need a Path**. (Open edge
+  case: what if you reach Jade without a Path — can you still choose, or are you
+  stuck? To resolve when designing Jade → Gold.)
+- **No pure madra in the world.** There is no pure vital aura ambiently. At Foundation
+  all cycling is **internal** (the mod already has no pure ambient aura type).
+- **Internal cycling (Foundation):** the starter method — Lindon's clunky self-made
+  technique. It **drains your madra while you cycle**, but the return is that your
+  **madra pool slowly grows**. The Foundation loop: passive regen fills your small pool,
+  internal cycling spends it to grow max, repeat until you are ready for Copper.
+  **When your pool is empty, cycling stops** until passive regen brings it back to at
+  least **5%** of max.
+- **Advancement ritual (Copper):** when you reach **max Foundation level**, a **blue
+  outline** appears around your hazy core. Let your madra fill to **100%**, then
+  **sneak (shift) while cycling** to condense your core. Cycling past empty does a
+  little damage; you watch the core shrink and solidify. When it becomes a ball, you
+  are at **half health** — then you get **Regeneration II for 5 seconds**, your
+  **Copper Sight activates for the first time** (you see lots of aura for **3 seconds**),
+  and the **big achievement sound** (challenge-complete toast) plays.
+- **HUD — Core orb:** replaces the madra bar + numbers. An image of your core on the
+  **side of the screen**, with **glowing liquid inside showing how full your core is**.
+  Liquid color follows your Path (pale at Foundation/pure). **Core appearance:** at
+  Foundation the core looks **wispy and diffuse as it grows**; at Copper it **shrinks
+  again but is more defined**.
+
+### Copper → Iron
+- **Prerequisite:** be at **max level Copper** (level 10) before you can start getting
+  your Iron Body. Getting the Iron Body is the **last step** in advancement to Iron.
+- **The body is earned, not picked.** No more selection screen — the Iron Body you get
+  is the one whose forging you complete. First forging completed locks it in; the body
+  is permanent — **except** you can use the **Purge ritual** to upgrade from the
+  **Basic Iron Body to the Perfect Iron Body** before advancing to Jade. Purge to Perfect
+  is the **only** upgrade — you cannot complete a forging after reaching Iron.
+- **The Purge ritual (Basic → Perfect):** like the Copper ritual but harsher — fill your
+  madra to 100%, then shift+cycle to purge the Basic body's limitations. It drops you
+  to half a heart and you reforge as Perfect. Must be done **before advancing to Jade**
+  — if you advance to Jade with Basic, you are **stuck with Basic** (and its Truegold cap).
+- **Universal Iron advancement beats:** **+5 hearts** max health; **shedding of
+  impurities** — black slime particles coming off you; the **big advancement sound**;
+  your **core condenses down again** like it did at Copper.
+- **The Iron Bodies (8):**
+  - **Bloodforged (Advanced Perfect):** bit by a **sandviper** (entity to be built) —
+    Poison III until you die or complete the transformation. Consume a **blood vial**
+    (a drop from the sandviper) and instead of killing you it brings you to **half a
+    heart**; then **cycle ~10s** until the transformation completes. Gives **poison
+    resistance**; while missing hearts you get **Regeneration II** until full, at the
+    cost of madra (no madra = no regen). The madra cost should be **steep** — exact rate
+    TBD via playtesting.
+  - **Raindrop (Advanced Perfect):** **dodge 15 arrows while cycling.** Gives **step
+    height 1** and **speed comparable to Speed II**. (Tracking: near-miss detection —
+    an arrow entering ~2 blocks that then misses counts. Cycling allows movement — the
+    code does not force stillness.)
+  - **Steelborn (Advanced Perfect):** **stand on a magma block until half a heart**,
+    then **crouch and cycle ~20s** until you advance. (Crouching prevents magma damage,
+    so the channel is safe.) Gives **Strength I** at Iron, then **Str II at Lowgold,
+    Str III at Truegold, Str IV at Overlord, Str V at Sage/Herald**.
+  - **Puppeteer's (Advanced Perfect):** **complete a parkour course while cycling**
+    (course to be built later). Gives **Jump II** and **Speed I**.
+  - **Skyhunter (Perfect):** **eat 5 golden carrots while cycling.** Gives **night
+    vision, always on**.
+  - **Mountainroot (Perfect):** **mine 15 iron while cycling.** Gives **full knockback
+    immunity** and **extra knockback comparable to Knockback II**.
+  - **Perfect (Perfect):** via the **Purge ritual** from Basic (before Lowgold). No stage
+    cap (unlike Basic) and **+5 additional hearts** on top of the universal +5 (total
+    +10 hearts). No unique perk — the extra health and the removed cap are the benefit.
+  - **Basic (Basic):** same ritual as Foundation → Copper (fill, shift+cycle to
+    condense). Gives the universal **+5 hearts** (no extra); advancement **caps at
+    Truegold** (can never become Underlord).
+- **Hearts rule:** only the generic Perfect gets **+10 hearts** (universal +5, extra +5)
+  and no special ability. Every other body with a special ability gets the universal
+  **+5 hearts** plus its ability. Basic gets +5 hearts, no ability, and caps at Truegold.
+- **Oakheart is retired** (not in the new roster).
+
+### Iron → Jade
+- **Three options** to advance from Iron to Jade (choose one):
+  1. **Contract with a sacred beast** — like Lindon and Orthos in *Blackflame* (book 3). The beast shares its power and pushes your core to Jade. The contracted beast must be **Jade or higher**. This plugs into the beast contract system (fox, serpent, crane, tortoise — the tortoise contract is the Orthos story).
+  2. **Condense it yourself** — the solo road. Cycle until your core exceeds its capacity and you form the **spiral** in your core on your own. Slower, no beast needed, all you.
+  3. **The Jade pill** — the expensive shortcut. A **Soul Smithed** pill (rare ingredients) that forces the advancement when consumed. No beast to find, no long grind — but the rarity/cost is the price.
+- **What Jade gives:** a **spiritual sense** (Jade senses — feel madra and other people's madra). The core **spirals**, condensing madra quality, speeding recovery, increasing control. (In the books: 'Iron had come with a new body, and Jade with a new soul.')
+- **Jade → Gold requires a Path** (see Foundation → Copper). Open edge case: what if you reach Jade without a Path — can you still choose, or are you stuck? To resolve when designing Jade → Gold.
+
+## Soul Smithing (designed 2026-11-25, not yet built)
+- **What it is:** the craft of forging items from spirit and madra. A Soul Smith takes **bindings** (the heart of a dead Remnant — the colored Remnant Cores are bindings) and forges them into weapons, constructs, and pills. (In the books: 'We work with these like a blacksmith works with iron.' — Fisher Gesha, *Soulsmith*.)
+- **The bench (designed 2026-11-26):** the **Soulsmithing Bench**, a slim **2×1 or 3×1** bench (Kaleb is designing the model in Blockbench) with the **Goldsteel anvil in the middle**. Built early — as soon as you have halfsilver + goldsteel. Upgrades to the **Soulforge** later for soul matter + wintersteel.
+- **The process — not a crafting grid:** you **place the materials physically on the bench** (binding, scales, chips, other parts), then **use the tools in a specific order** — a **script** — to forge the construct or weapon. Each recipe has its own script to learn (in the books, Soulsmiths memorize scripts).
+- **The three Goldsteel tools:** **Hook** — holds materials in place and **slices/cuts the dead matter** to shape (mostly for the dead material, not the binding itself); **Tongs** — hold the binding/core steady; **Hammer** — final shaping on the anvil. The standard sequence is **hook → tongs → hammer**.
+- **The drudge (designed 2026-11-26):** a construct assistant — a **floating toolbox, crab-like** (brass body, little tool arms, hovers by the bench). In the books: a Soulsmith's toolbox/encyclopedia that **scans Remnants for bindings**. You **build it yourself** as one of your early Soul Smithed constructs. **Recipe:** a **remnant core (binding)** + a **halfsilver body** + **goldsteel outside and appendages** (not wintersteel — Kaleb corrected this). The **binding's type decides the drudge's shape** — e.g. a fire binding gives a bird, a water binding gives a floating turtle. **Role:** scans a binding to **reveal its script** before you forge, and holds tricky pieces steady while you work. **When you need one:** simple **melee weapons with a simple binding** can be made with just the Goldsteel tools, no drudge; **launcher constructs and more complicated things** need the drudge. Progression: bench → simple weapons on your own → build the drudge → complicated constructs. **Later:** a **mind spirit** (like Dross) that serves the same purpose as a drudge and can do even more.
+- **Materials / currency:** **madra scales** (gems of physical, compressed madra) and **halfsilver chips** (small pieces of halfsilver). These are the currency for Soul Smithing trades.
+- **The Jade pill:** a Soul Smithed consumable that forces advancement from Iron to Jade. Made from rare ingredients (including a binding). The rarity/cost is the price of the shortcut.
+- **Villagers as sacred artists:** some villagers can become sacred artists with jobs:
+  - **Soul Smith:** the forger. Takes bindings, with either some scales or halfsilver chips, and gives **weapons and constructs** in return.
+  - **Refiner:** takes raw materials and scales or halfsilver chips and trades **elixirs or pills** in return.
+  - **Cleaner:** a street sweeper that keeps the village clean (like the cleaning crews in Blackflame city / Serpent's Grave). A flavor/ambience role.
+- **Bindings:** the colored Remnant Cores (black, gold, red, blue, light green) are bindings — the Soul Smithing material. The cores are in-game as plain items for now, awaiting the Soul Smithing implementation.
+
+## New ores (designed 2026-11-25, mechanics + vanilla tiers added 2026-11-26, not yet built)
+- **Four exotic metals** from the books, in tier order (rarest at the top): Halfsilver → Goldsteel → Wintersteel → Soulmetal. These are the badge metals for the Lord realm and above (the full badge order is Copper, Iron, Jade, Gold, Halfsilver, Goldsteel, Wintersteel, Soulmetal).
+- **Halfsilver** — bright silver with glittering sparks like stars. Inherently **disrupts madra**: proximity makes cycling difficult, and closed loops (chains, cuffs) can hobble the spirit. Mined on Mount Venture (Sacred Valley); in the mod, found **high up in mountains**. Uses: weapons, Soulsmithing tools (tongs), parasite rings, prison cuffs. Poisonous. Badge metal for the Lord realm.
+  - **Mechanics:** cuffs **restrict the wearer's spirit a little**; weapons **disrupt the madra of the person being attacked** on hit. The wielder gets faint feedback — can feel when the target's madra stutters. Whether the disruption scales with the wielder's level is open.
+  - **Vanilla tier:** slightly **above iron**, below diamond.
+- **Goldsteel** — gold in color, reflects a vibrant white. Ideal for **soulsmithing tools** — capable of interacting physically with virtually all madra. Mined on Mount Venture. The Golden Sword School's Path is named for the goldsteel swords they use. In the mod, found **deeper underground** than halfsilver.
+  - **Mechanics:** the **Soulsmithing metal** — Gesha's tools are all goldsteel. Used for the tools, anvils, and implements that handle madra without cracking. **Gatekeeper:** only Goldsteel tools can work Wintersteel and Soulmetal.
+  - **Vanilla tier:** **iron-level durability, but acts like gold** — fast, enchants beautifully, built for precision work.
+- **Wintersteel** — rare, mined at Sky's Edge (west of Sacred Valley). Forms in the ground when **sword madra and earth aura** interact. A blade made from it feels like a combination of **ice and sword madra** to spiritual senses. Historically the **symbol of a true Sage**. In the mod, found **deep in frozen caves**; cold blue-white, brittle to work.
+  - **Mechanics:** weapons **store a charge of cold madra** — one big hit that **slows or briefly numbs the target's madra flow**. Swinging too much without letting it rest **stresses the weapon**, which then needs repair. **Shaped by willpower** — working it takes focus/willpower (the exact willpower source and mechanic are deferred to the Underlord → Monarch design, where willpower lives).
+  - **Vanilla tier:** slightly **above diamond**.
+- **Soulmetal** — the eighth badge metal, the top of the ladder. The rarest of the four and the endgame-tier material. In the mod, found in **deep dark veins** that hum, where the world feels thin.
+  - **Mechanics:** **soul-bound** — only someone with real advancement can even **hold it without it hurting**. Anything made from it **remembers the person who made it**: it stores a fragment of the maker's madra signature, so it works better for its maker than for anyone else. Needs the Goldsteel setup plus a lot of willpower (not yet defined).
+  - **Vanilla tier:** **above netherite**.
+- **In the mod:** these are new ores to mine in the world (worldgen), used in Soul Smithing and crafting. Halfsilver and goldsteel share a source (Mount Venture flavor); wintersteel is the rare one from further out; soulmetal is the rarest. Mining spread: climb high for Halfsilver, dig deep for Goldsteel, go deep and cold for Wintersteel, and find the dark humming veins for Soulmetal.
 
 ## Launch Paths (6)
 
@@ -139,9 +289,7 @@ Twin Stars as an advanced dual-core mechanic.
 
 - Foundation Manual (enroll), Remnant Core (reroll Path), Madra Pills (restore madra /
   boost cycling), Iron Body Reset? — **no** (Iron Body is permanent by design).
-- **Soul Smithing** (idea, Nov 24 — not designed yet): craft special items, tools, and
-  weapons from colored Remnant Cores (black, gold, red, blue, light green). The cores
-  are in-game as plain items for now, awaiting the design.
+- **Soul Smithing** — see the Soul Smithing section (designed 2026-11-25). Colored Remnant Cores are bindings, the crafting material.
 
 ## Multiplayer
 
@@ -190,7 +338,7 @@ v0.12 changes (2026-11-23): Vital aura is now a real resource (0-100, gold bar u
 
 v0.14.1 changes (2026-11-25): Launch crash fix. The fox spawn egg called .get() on the fox entity type while items were registering — but items register before entity types, so the game crashed ("Registry Object not present: sacredarts:sacred_fox"). The egg now uses ForgeSpawnEggItem, which holds the fox as a lazy Supplier and only resolves it when the egg is used.
 
-v0.14.5 changes (2026-11-25): **SHRINE ROOT CAUSE FOUND AND FIXED.** The 0.14.4 block count proved it: /sacredarts shrine placed 0 blocks. Kaleb then ran vanilla `/place template sacredarts:abandoned_shrine` — the shrine appeared, so the template file was fine and the bug was in my code. I decompiled the real 1.20.1 StructureTemplate.placeInWorld (CFR + official mappings) and found it: processBlock gets TWO block infos — blockInfo is template-LOCAL, relativeBlockInfo carries the WORLD position — and placeInWorld uses the RETURNED info's pos() directly as the world position for setBlock. My processor returned blockInfo (local pos) for every block, so all 98 blocks were silently placed at world coords 0..6, 0..7, 0..7 (near the origin, underground) instead of at the shrine. The processor now returns relativeBlockInfo (and builds the bookshelf/chest infos from its pos/state). This also explains the worldgen absence — jigsaw uses the same placeInWorld path, so generated shrines were landing at the origin too, while /locate pointed at the empty intended spot. The vanilla /place template test also showed the bookshelf had only the placeholder book and the chest was empty (no processor ran) — with this fix the bookshelf gets the real Foundation Manual and the chest gets its loot table. Retest: /sacredarts shrine should now report ~98 blocks and the shrine should be standing right there; a FRESH world should also generate shrines naturally.
+v0.14.5 changes (2026-11-25): **SHRINE ROOT CAUSE FOUND AND FIXED.** The 0.14.4 block count proved it: /sacredarts shrine placed 0 blocks. Kaleb then ran vanilla `/place template sacredarts:abandoned_shrine` — the shrine appeared, so the template file was fine and the bug was in my code. I decompiled the real 1.20.1 StructureTemplate.placeInWorld (CFR + official mappings) and found it: processBlock gets TWO block infos — blockInfo is template-LOCAL, relativeBlockInfo carries the WORLD position — and placeInWorld uses the RETURNED info's pos() directly as the world position for setBlock. My processor returned blockInfo (local pos) for every block, so all 98 blocks were silently placed at world coords 0..6, 0..7, 0..7 (near the origin, underground) instead of at the shrine. The processor now returns relativeBlockInfo (and builds the bookshelf/chest infos from its pos/state). This also explains the worldgen absence — jigsaw uses the same placeInWorld path, so generated shrines were landing at the origin too, while /locate pointed at the empty intended spot. The vanilla /place template test also showed the bookshelf had only the placeholder book and the chest was empty (no processor ran) — with this fix the bookshelf gets the real Foundation Manual and the chest gets its loot table. Retest: /sacredarts shrine should now report ~98 blocks and the shrine should be standing right there; a FRESH world should also generate shrines naturally. Build went GREEN (run 45638801549, artifact id 15034202976). **Jar delivered Nov 25: sacredarts-0.14.5.jar (230,604 bytes), link expires Nov 27. CONFIRMED IN-GAME Nov 25: Kaleb found 2 naturally generated shrines, both with the Foundation Manual in the bookshelf and loot in the chest — worldgen + processor both working.**
 
 v0.14.4 changes (2026-11-25): Shrine hunt, round 3 — the debug command now proves it. Read the actual .nbt: the shrine is a LOW ruin (98 solid blocks, only 5 layers tall, mostly 1–3 high — a mossy platform with low walls, bookshelves, chest, lantern), not an 8-tall building, so from the air it blends into the forest floor. The template file itself matches vanilla's format exactly (checked against pillager_outpost/base_plate.nbt). /sacredarts shrine now counts the solid blocks it just placed (expect ~98) and teleports you to the ground just outside the shrine, so there's no hunting: if the count is ~98 and you still can't see it, the placement itself is broken and we'll know for sure. Build went GREEN (run 45634403138, artifact id 15031349495). **Jar delivered Nov 25: sacredarts-0.14.4.jar (230,602 bytes), link expires Nov 27.**
 

@@ -18,8 +18,8 @@ public class TechniqueHandler {
      */
     public static void castSlot(ServerPlayer player, int slot, boolean sneaking) {
         player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
-            if (!data.isEnrolled()) {
-                player.displayClientMessage(Component.translatable("message.sacredarts.not_enrolled"), true);
+            if (!data.hasPath()) {
+                player.displayClientMessage(Component.translatable("message.sacredarts.no_path_yet"), true);
                 return;
             }
             List<Technique> list = Techniques.forPath(data.getPath());

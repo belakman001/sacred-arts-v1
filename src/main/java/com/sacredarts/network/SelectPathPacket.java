@@ -1,5 +1,6 @@
 package com.sacredarts.network;
 
+import com.sacredarts.advancement.Stage;
 import com.sacredarts.data.ModCapabilities;
 import com.sacredarts.item.ModItems;
 import com.sacredarts.path.Path;
@@ -13,7 +14,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client -> server: player chose their Path from the selection menu. */
+/** Client -> server: player chose their Path from the Path Manual selection menu. */
 public class SelectPathPacket {
     private final String pathId;
     private final InteractionHand hand;
@@ -38,10 +39,11 @@ public class SelectPathPacket {
             ServerPlayer player = ctx.get().getSender();
             if (player == null) return;
             player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
-                if (data.isEnrolled()) return;
+                if (data.hasPath()) return;
+                if (!data.getStage().atLeast(Stage.COPPER) || data.getStage().atLeast(Stage.LOWGOLD)) return;
                 if (!player.getItemInHand(msg.hand).is(ModItems.FOUNDATION_MANUAL.get())) return;
                 Path chosen = Path.byId(msg.pathId);
-                data.enroll(chosen);
+                data.choosePath(chosen);
                 player.getItemInHand(msg.hand).shrink(1);
                 player.displayClientMessage(
                         Component.translatable("message.sacredarts.enrolled", chosen.getDisplayName()), false);

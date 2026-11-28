@@ -6,10 +6,11 @@ package com.sacredarts.client;
  * Screens and the HUD read from here — never touch the capability directly.
  */
 public class ClientData {
-    public static boolean enrolled = false;
+    public static boolean enrolled = true;
+    public static boolean hasPath = false;
     public static String pathId = "black_flame";
     public static String stageId = "foundation";
-    public static double madra = 0;
+    public static double madra = 20;
     public static double maxMadra = 20;
     public static int mastery = 0;
     public static int kills = 0;
@@ -21,20 +22,35 @@ public class ClientData {
     public static int levelXp = 0;
     public static int xpForNext = 100;
     public static int stageMaxLevel = 5;
-    public static boolean copperSightEnabled = true;
+    public static boolean copperSightEnabled = false;
     public static boolean jadeSenseEnabled = false;
     public static double aura = 0;
+    public static float ritualProgress = 0;
+    public static boolean madraEmptyLock = false;
+    public static int raindropDodges = 0;
+    public static int skyhunterCarrots = 0;
+    public static int mountainrootMined = 0;
+    public static boolean sandviperVenom = false;
+    public static boolean bloodforgedReady = false;
+    public static double channelStrain = 0;
+    public static boolean channelsBroken = false;
+    public static int channelHealCycleTicks = 0;
     /** Spirit Scan readout (client-only, set by SpiritScanResultPacket). */
     public static String scanText = null;
     public static long scanExpiryTick = 0;
 
-    public static void update(boolean enrolled, String pathId, String stageId,
+    public static void update(boolean enrolled, boolean hasPath, String pathId, String stageId,
                               double madra, double maxMadra, int mastery, int kills,
                               double cycledTotal, String ironBodyId, boolean goldsign,
                               boolean cycling, int level, int levelXp, int xpForNext,
                               int stageMaxLevel, boolean copperSightEnabled,
-                              boolean jadeSenseEnabled, double aura) {
+                              boolean jadeSenseEnabled, double aura,
+                              float ritualProgress, boolean madraEmptyLock,
+                              int raindropDodges, int skyhunterCarrots, int mountainrootMined,
+                              boolean sandviperVenom, boolean bloodforgedReady,
+                              double channelStrain, boolean channelsBroken, int channelHealCycleTicks) {
         ClientData.enrolled = enrolled;
+        ClientData.hasPath = hasPath;
         ClientData.pathId = pathId;
         ClientData.stageId = stageId;
         ClientData.madra = madra;
@@ -52,5 +68,15 @@ public class ClientData {
         ClientData.copperSightEnabled = copperSightEnabled;
         ClientData.jadeSenseEnabled = jadeSenseEnabled;
         ClientData.aura = aura;
+        ClientData.ritualProgress = ritualProgress;
+        ClientData.madraEmptyLock = madraEmptyLock;
+        ClientData.raindropDodges = raindropDodges;
+        ClientData.skyhunterCarrots = skyhunterCarrots;
+        ClientData.mountainrootMined = mountainrootMined;
+        ClientData.sandviperVenom = sandviperVenom;
+        ClientData.bloodforgedReady = bloodforgedReady;
+        ClientData.channelStrain = channelStrain;
+        ClientData.channelsBroken = channelsBroken;
+        ClientData.channelHealCycleTicks = channelHealCycleTicks;
     }
 }

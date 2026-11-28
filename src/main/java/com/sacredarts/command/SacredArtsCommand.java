@@ -4,7 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.sacredarts.SacredArts;
+import com.sacredarts.advancement.AdvancementHandler;
 import com.sacredarts.advancement.Stage;
+import com.sacredarts.data.IronBody;
 import com.sacredarts.data.ModCapabilities;
 import com.sacredarts.network.ModNetwork;
 import com.sacredarts.path.Path;
@@ -33,12 +35,12 @@ public class SacredArtsCommand {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
                         player.sendSystemMessage(Component.literal(
-                                "[SacredArts] enrolled=" + data.isEnrolled()
+                                "[SacredArts] hasPath=" + data.hasPath()
                                         + " path=" + data.getPath().getId()
                                         + " stage=" + data.getStage().getId()
+                                        + " level=" + data.getLevel() + "/" + data.getStage().getMaxLevel()
                                         + " madra=" + (int) data.getMadra() + "/" + (int) data.getMaxMadra()
                                         + " mastery=" + data.getMastery()
-                                        + " kills=" + data.getKills()
                                         + " ironBody=" + data.getIronBody().getId()));
                     });
                     return 1;
@@ -88,6 +90,23 @@ public class SacredArtsCommand {
                                         ModNetwork.syncPlayer(player);
                                         player.sendSystemMessage(Component.translatable(
                                                 "message.sacredarts.stage_up", s.getDisplayName()));
+                                    });
+                                    return 1;
+                                })))
+                .then(Commands.literal("setbody")
+                        .then(Commands.argument("body", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(IronBody.values()).map(IronBody::getId), b))
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    String id = StringArgumentType.getString(ctx, "body");
+                                    player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
+                                        IronBody body = IronBody.byId(id);
+                                        data.setIronBody(body);
+                                        AdvancementHandler.applyIronBodyAttributes(player, data);
+                                        ModNetwork.syncPlayer(player);
+                                        player.sendSystemMessage(Component.literal(
+                                                "[SacredArts] Iron Body set to " + body.getId()));
                                     });
                                     return 1;
                                 })))

@@ -27,8 +27,8 @@ public class RemnantCoreItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
             sp.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
-                if (!data.isEnrolled()) {
-                    sp.displayClientMessage(Component.translatable("message.sacredarts.not_enrolled"), false);
+                if (!data.hasPath()) {
+                    sp.displayClientMessage(Component.translatable("message.sacredarts.no_path_yet"), false);
                     return;
                 }
                 List<Path> others = new ArrayList<>(List.of(Path.values()));

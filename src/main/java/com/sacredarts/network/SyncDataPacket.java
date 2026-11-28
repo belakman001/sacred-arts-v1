@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 /** Server -> client: full sacred artist state for the HUD and menus. */
 public class SyncDataPacket {
     private final boolean enrolled;
+    private final boolean hasPath;
     private final String pathId;
     private final String stageId;
     private final double madra;
@@ -27,9 +28,20 @@ public class SyncDataPacket {
     private final boolean copperSightEnabled;
     private final boolean jadeSenseEnabled;
     private final double aura;
+    private final float ritualProgress;
+    private final boolean madraEmptyLock;
+    private final int raindropDodges;
+    private final int skyhunterCarrots;
+    private final int mountainrootMined;
+    private final boolean sandviperVenom;
+    private final boolean bloodforgedReady;
+    private final double channelStrain;
+    private final boolean channelsBroken;
+    private final int channelHealCycleTicks;
 
     public SyncDataPacket(ISacredArtist data) {
         this.enrolled = data.isEnrolled();
+        this.hasPath = data.hasPath();
         this.pathId = data.getPath().getId();
         this.stageId = data.getStage().getId();
         this.madra = data.getMadra();
@@ -47,10 +59,21 @@ public class SyncDataPacket {
         this.copperSightEnabled = data.isCopperSightEnabled();
         this.jadeSenseEnabled = data.isJadeSenseEnabled();
         this.aura = data.getAura();
+        this.ritualProgress = data.getRitualProgress();
+        this.madraEmptyLock = data.isMadraEmptyLock();
+        this.raindropDodges = data.getRaindropDodges();
+        this.skyhunterCarrots = data.getSkyhunterCarrots();
+        this.mountainrootMined = data.getMountainrootMined();
+        this.sandviperVenom = data.hasSandviperVenom();
+        this.bloodforgedReady = data.isBloodforgedReady();
+        this.channelStrain = data.getChannelStrain();
+        this.channelsBroken = data.isChannelsBroken();
+        this.channelHealCycleTicks = data.getChannelHealCycleTicks();
     }
 
     public SyncDataPacket(FriendlyByteBuf buf) {
         this.enrolled = buf.readBoolean();
+        this.hasPath = buf.readBoolean();
         this.pathId = buf.readUtf();
         this.stageId = buf.readUtf();
         this.madra = buf.readDouble();
@@ -68,10 +91,21 @@ public class SyncDataPacket {
         this.copperSightEnabled = buf.readBoolean();
         this.jadeSenseEnabled = buf.readBoolean();
         this.aura = buf.readDouble();
+        this.ritualProgress = buf.readFloat();
+        this.madraEmptyLock = buf.readBoolean();
+        this.raindropDodges = buf.readInt();
+        this.skyhunterCarrots = buf.readInt();
+        this.mountainrootMined = buf.readInt();
+        this.sandviperVenom = buf.readBoolean();
+        this.bloodforgedReady = buf.readBoolean();
+        this.channelStrain = buf.readDouble();
+        this.channelsBroken = buf.readBoolean();
+        this.channelHealCycleTicks = buf.readInt();
     }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBoolean(enrolled);
+        buf.writeBoolean(hasPath);
         buf.writeUtf(pathId);
         buf.writeUtf(stageId);
         buf.writeDouble(madra);
@@ -89,6 +123,16 @@ public class SyncDataPacket {
         buf.writeBoolean(copperSightEnabled);
         buf.writeBoolean(jadeSenseEnabled);
         buf.writeDouble(aura);
+        buf.writeFloat(ritualProgress);
+        buf.writeBoolean(madraEmptyLock);
+        buf.writeInt(raindropDodges);
+        buf.writeInt(skyhunterCarrots);
+        buf.writeInt(mountainrootMined);
+        buf.writeBoolean(sandviperVenom);
+        buf.writeBoolean(bloodforgedReady);
+        buf.writeDouble(channelStrain);
+        buf.writeBoolean(channelsBroken);
+        buf.writeInt(channelHealCycleTicks);
     }
 
     public static void handle(SyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -97,6 +141,7 @@ public class SyncDataPacket {
     }
 
     public boolean isEnrolled() { return enrolled; }
+    public boolean hasPath() { return hasPath; }
     public String getPathId() { return pathId; }
     public String getStageId() { return stageId; }
     public double getMadra() { return madra; }
@@ -114,4 +159,14 @@ public class SyncDataPacket {
     public boolean isCopperSightEnabled() { return copperSightEnabled; }
     public boolean isJadeSenseEnabled() { return jadeSenseEnabled; }
     public double getAura() { return aura; }
+    public float getRitualProgress() { return ritualProgress; }
+    public boolean isMadraEmptyLock() { return madraEmptyLock; }
+    public int getRaindropDodges() { return raindropDodges; }
+    public int getSkyhunterCarrots() { return skyhunterCarrots; }
+    public int getMountainrootMined() { return mountainrootMined; }
+    public boolean hasSandviperVenom() { return sandviperVenom; }
+    public boolean isBloodforgedReady() { return bloodforgedReady; }
+    public double getChannelStrain() { return channelStrain; }
+    public boolean isChannelsBroken() { return channelsBroken; }
+    public int getChannelHealCycleTicks() { return channelHealCycleTicks; }
 }
