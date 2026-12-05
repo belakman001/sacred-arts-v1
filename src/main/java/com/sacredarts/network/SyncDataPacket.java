@@ -21,6 +21,7 @@ public class SyncDataPacket {
     private final String ironBodyId;
     private final boolean goldsign;
     private final boolean cycling;
+    private final int cycleMode;
     private final int level;
     private final int levelXp;
     private final int xpForNext;
@@ -52,6 +53,7 @@ public class SyncDataPacket {
         this.ironBodyId = data.getIronBody().getId();
         this.goldsign = data.hasGoldsign();
         this.cycling = data.isCycling();
+        this.cycleMode = data.getCycleMode().ordinal();
         this.level = data.getLevel();
         this.levelXp = data.getLevelXp();
         this.xpForNext = com.sacredarts.config.SacredArtsConfig.LEVEL_XP_PER_LEVEL.get();
@@ -84,6 +86,7 @@ public class SyncDataPacket {
         this.ironBodyId = buf.readUtf();
         this.goldsign = buf.readBoolean();
         this.cycling = buf.readBoolean();
+        this.cycleMode = buf.readVarInt();
         this.level = buf.readInt();
         this.levelXp = buf.readInt();
         this.xpForNext = buf.readInt();
@@ -116,6 +119,7 @@ public class SyncDataPacket {
         buf.writeUtf(ironBodyId);
         buf.writeBoolean(goldsign);
         buf.writeBoolean(cycling);
+        buf.writeVarInt(cycleMode);
         buf.writeInt(level);
         buf.writeInt(levelXp);
         buf.writeInt(xpForNext);
@@ -152,6 +156,7 @@ public class SyncDataPacket {
     public String getIronBodyId() { return ironBodyId; }
     public boolean hasGoldsign() { return goldsign; }
     public boolean isCycling() { return cycling; }
+    public int getCycleMode() { return cycleMode; }
     public int getLevel() { return level; }
     public int getLevelXp() { return levelXp; }
     public int getXpForNext() { return xpForNext; }

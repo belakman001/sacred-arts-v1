@@ -96,12 +96,12 @@ public class StatsScreen extends Screen {
         if (stage.atLeast(Stage.COPPER)) {
             y = line(g, x, y, label("stats.sacredarts.copper_sight") + ": "
                     + label(ClientData.copperSightEnabled ? "stats.sacredarts.yes" : "stats.sacredarts.no")
-                    + " §7(G)");
+                    + " §7(" + KeyBindings.COPPER_SIGHT.getTranslatedKeyMessage().getString() + ")");
         }
         if (stage.atLeast(Stage.JADE)) {
             y = line(g, x, y, label("stats.sacredarts.jade_sense") + ": "
                     + label(ClientData.jadeSenseEnabled ? "stats.sacredarts.yes" : "stats.sacredarts.no")
-                    + " §7(J)");
+                    + " §7(" + KeyBindings.JADE_SENSE.getTranslatedKeyMessage().getString() + ")");
         }
         y += 6;
 
@@ -197,16 +197,16 @@ public class StatsScreen extends Screen {
 
     private String keyName(int slot) {
         return switch (slot) {
-            case 0 -> KeyBindings.TECH_1.getKey().getDisplayName().getString();
-            case 1 -> KeyBindings.TECH_2.getKey().getDisplayName().getString();
-            case 2 -> KeyBindings.TECH_3.getKey().getDisplayName().getString();
-            default -> KeyBindings.TECH_4.getKey().getDisplayName().getString();
+            case 0 -> KeyBindings.TECH_1.getTranslatedKeyMessage().getString();
+            case 1 -> KeyBindings.TECH_2.getTranslatedKeyMessage().getString();
+            case 2 -> KeyBindings.TECH_3.getTranslatedKeyMessage().getString();
+            default -> KeyBindings.TECH_4.getTranslatedKeyMessage().getString();
         };
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == KeyBindings.MENU.getKey().getValue()) {
+        if (KeyBindings.MENU.matches(keyCode, scanCode)) {
             this.onClose();
             return true;
         }

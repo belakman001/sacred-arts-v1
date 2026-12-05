@@ -15,10 +15,16 @@ public interface ISacredArtist extends INBTSerializable<CompoundTag> {
     boolean hasPath();
     void setHasPath(boolean hasPath);
 
+    enum CycleMode {
+        NONE,
+        INTERNAL,
+        EXTERNAL
+    }
+
     /** Choose a Path from Copper+ without resetting stage/level. */
     void choosePath(Path path);
 
-    /** Enroll a new sacred artist directly on a Path (command/debug). Resets all progress. */
+    /** Set the player's Path directly (command/debug) without resetting other progress. */
     void enroll(Path path);
 
     Stage getStage();
@@ -77,8 +83,24 @@ public interface ISacredArtist extends INBTSerializable<CompoundTag> {
     boolean hasGoldsign();
     void setGoldsign(boolean goldsign);
 
-    boolean isCycling();
-    void setCycling(boolean cycling);
+    CycleMode getCycleMode();
+    void setCycleMode(CycleMode mode);
+
+    default boolean isCycling() {
+        return getCycleMode() != CycleMode.NONE;
+    }
+
+    default boolean isInternalCycling() {
+        return getCycleMode() == CycleMode.INTERNAL;
+    }
+
+    default boolean isExternalCycling() {
+        return getCycleMode() == CycleMode.EXTERNAL;
+    }
+
+    default void setCycling(boolean cycling) {
+        setCycleMode(cycling ? CycleMode.INTERNAL : CycleMode.NONE);
+    }
 
     boolean isCopperSightEnabled();
     void setCopperSightEnabled(boolean enabled);

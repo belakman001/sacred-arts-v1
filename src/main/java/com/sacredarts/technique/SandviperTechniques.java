@@ -32,8 +32,8 @@ public class SandviperTechniques {
                 new Technique("serpents_swiftness", Path.SANDVIPER, TechniqueType.ENFORCER, 10) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, (int) (20 * p), 1);
-                        selfEffect(player, MobEffects.JUMP, (int) (20 * p), 0);
+                        selfEffect(player, "serpents_swiftness", MobEffects.MOVEMENT_SPEED, (int) (20 * p), 1);
+                        selfEffect(player, "serpents_swiftness", MobEffects.JUMP, (int) (20 * p), 0);
                     }
                 },
                 new Technique("miasma_cloud", Path.SANDVIPER, TechniqueType.RULER, 14) {

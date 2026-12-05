@@ -5,12 +5,12 @@ import com.sacredarts.aura.AuraType;
 import com.sacredarts.config.SacredArtsConfig;
 import com.sacredarts.data.IronBody;
 import com.sacredarts.data.ISacredArtist;
+import com.sacredarts.data.StatStackHandler;
 import com.sacredarts.entity.RemnantEntity;
 import com.sacredarts.network.ModNetwork;
 import com.sacredarts.path.Path;
 import com.sacredarts.technique.BlackFlameTechniques;
 import com.sacredarts.technique.TechniqueHelper;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,8 +35,6 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.common.ForgeMod;
 import org.joml.Vector3f;
 
@@ -85,18 +83,17 @@ public class AdvancementHandler {
 
         // 2. Normal cycling / passive regen (when not inside a condense ritual).
         if (!inRitual) {
-            if (data.isCycling()) {
-                if (stage == Stage.FOUNDATION) {
-                    tickFoundationInternalCycling(player, data, time, max);
+            if (data.isInternalCycling()) {
+                tickInternalCycling(player, data, time, max, stage);
+            } else if (data.isExternalCycling()) {
+                if (data.hasPath()) {
+                    tickExternalCycling(player, data, time, max);
                 } else {
-                    tickAmbientCycling(player, data, time, max);
+                    // Pure / Pathless: external cycling does nothing.
+                    tickPassiveRegen(player, data, max);
                 }
             } else {
-                data.setMadra(data.getMadra() + max * SacredArtsConfig.PASSIVE_REGEN_PCT.get() / 20.0);
-                if (data.isMadraEmptyLock() && data.getMadra() >= max * 0.05) {
-                    data.setMadraEmptyLock(false);
-                    ModNetwork.syncPlayer(player);
-                }
+                tickPassiveRegen(player, data, max);
             }
         }
 
@@ -118,39 +115,11 @@ public class AdvancementHandler {
             checkAdvancement(player, data);
         }
 
-        // Copper Sight: hostile entities glow through walls (toggle with G).
-        if (stage.atLeast(Stage.COPPER) && data.isCopperSightEnabled() && time % 100 == 0) {
-            var pos = player.position();
-            AABB box = new AABB(pos.x - 24, pos.y - 24, pos.z - 24, pos.x + 24, pos.y + 24, pos.z + 24);
-            for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e instanceof Enemy && e.isAlive())) {
-                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, false, false, true));
-            }
-        }
+        // Copper Sight and Jade Sense glowing are rendered client-side only (see ClientEvents).
 
-        // Jade Sense: every living thing glows through walls, color-coded (toggle with J).
-        if (stage.atLeast(Stage.JADE) && data.isJadeSenseEnabled() && time % 20 == 0) {
-            var pos = player.position();
-            AABB box = new AABB(pos.x - 32, pos.y - 32, pos.z - 32, pos.x + 32, pos.y + 32, pos.z + 32);
-            Scoreboard scoreboard = player.serverLevel().getServer().getScoreboard();
-            PlayerTeam hostile = getOrCreateTeam(scoreboard, "sacredarts_hostile", ChatFormatting.RED);
-            PlayerTeam passive = getOrCreateTeam(scoreboard, "sacredarts_passive", ChatFormatting.GREEN);
-            for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e != player && e.isAlive())) {
-                if (e instanceof Player) {
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, true));
-                } else if (e instanceof Enemy) {
-                    scoreboard.addPlayerToTeam(e.getScoreboardName(), hostile);
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, true));
-                } else {
-                    scoreboard.addPlayerToTeam(e.getScoreboardName(), passive);
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, true));
-                }
-            }
-        }
-
-        // Iron Body ongoing effects & attributes.
+        // Iron Body ongoing effects, attributes, and additive stat stacking.
         tickIronBodyEffects(player, data, time);
+        StatStackHandler.tick(player, data, time);
 
         // Black Flame striker charge-up.
         if (data.getStrikerChargeTicks() > 0) {
@@ -242,7 +211,7 @@ public class AdvancementHandler {
         boolean purgeReady = stage == Stage.IRON && data.getIronBody() == IronBody.BASIC;
 
         boolean eligible = copperReady || basicIronReady || purgeReady;
-        boolean holdingRitualKeys = data.isCycling() && player.isShiftKeyDown();
+        boolean holdingRitualKeys = data.isInternalCycling() && player.isShiftKeyDown();
 
         if (!eligible || !holdingRitualKeys) {
             if (data.getRitualProgress() > 0) {
@@ -315,7 +284,7 @@ public class AdvancementHandler {
         data.setMadra(data.getMaxMadra() * 0.25);
         data.setCopperSightEnabled(true);
         data.setCopperSightSurgeTicks(60); // 3 seconds of rich aura visibility
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1, false, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, false, true, true));
 
         player.displayClientMessage(
                 Component.translatable("message.sacredarts.stage_up", Stage.COPPER.getDisplayName()), false);
@@ -377,30 +346,51 @@ public class AdvancementHandler {
                 p.x, p.y, p.z, 30, 0.5, 0.7, 0.5, 0.05);
     }
 
+    private static void tickPassiveRegen(ServerPlayer player, ISacredArtist data, double max) {
+        data.setMadra(data.getMadra() + max * SacredArtsConfig.PASSIVE_REGEN_PCT.get() / 20.0);
+        if (data.isMadraEmptyLock() && data.getMadra() >= max * 0.05) {
+            data.setMadraEmptyLock(false);
+            ModNetwork.syncPlayer(player);
+        }
+    }
+
     /**
-     * Foundation internal cycling: drains madra while cycling and slowly grows
-     * the madra pool. Stops at 0 until passive regen restores at least 5%.
+     * Internal cycling: uses your own madra without drawing ambient aura (never
+     * triggers aura-mismatch damage).
+     * - Foundation: drains madra (15%/s) to grow capacity until empty, then waits for 5% regen.
+     * - Copper+: gentle internal circulation (8%/s refill) + core expansion (+2% max/s up to stage cap).
      */
-    private static void tickFoundationInternalCycling(ServerPlayer player, ISacredArtist data,
-                                                      long time, double max) {
-        if (data.isMadraEmptyLock()) {
-            data.setCycling(false);
-            player.displayClientMessage(Component.translatable("message.sacredarts.core_empty_wait"), true);
-            ModNetwork.syncPlayer(player);
-            return;
+    private static void tickInternalCycling(ServerPlayer player, ISacredArtist data,
+                                            long time, double max, Stage stage) {
+        if (stage == Stage.FOUNDATION) {
+            if (data.isMadraEmptyLock()) {
+                data.setCycling(false);
+                player.displayClientMessage(Component.translatable("message.sacredarts.core_empty_wait"), true);
+                ModNetwork.syncPlayer(player);
+                return;
+            }
+            double drain = max * 0.15 / 20.0;
+            if (data.getMadra() <= drain) {
+                data.setMadra(0);
+                data.setMadraEmptyLock(true);
+                data.setCycling(false);
+                player.displayClientMessage(Component.translatable("message.sacredarts.core_empty_wait"), true);
+                ModNetwork.syncPlayer(player);
+                return;
+            }
+            data.setMadra(data.getMadra() - drain);
+            data.addCycledOnly(drain);
+            data.addBonusMaxMadra(drain * 0.15, FOUNDATION_BONUS_CAP);
+        } else {
+            double gain = max * SacredArtsConfig.INTERNAL_CYCLING_REGEN_PCT.get() / 20.0;
+            data.addCycled(gain);
+            double bonusCap = Math.max(FOUNDATION_BONUS_CAP, stage.getMaxMadra() * 0.5);
+            data.addBonusMaxMadra(max * 0.02 / 20.0, bonusCap);
+            if (data.isMadraEmptyLock() && data.getMadra() >= max * 0.05) {
+                data.setMadraEmptyLock(false);
+                ModNetwork.syncPlayer(player);
+            }
         }
-        double drain = max * 0.15 / 20.0;
-        if (data.getMadra() <= drain) {
-            data.setMadra(0);
-            data.setMadraEmptyLock(true);
-            data.setCycling(false);
-            player.displayClientMessage(Component.translatable("message.sacredarts.core_empty_wait"), true);
-            ModNetwork.syncPlayer(player);
-            return;
-        }
-        data.setMadra(data.getMadra() - drain);
-        data.addCycledOnly(drain);
-        data.addBonusMaxMadra(drain * 0.15, FOUNDATION_BONUS_CAP);
 
         if (time % 10 == 0) {
             data.addLevelXp(SacredArtsConfig.LEVEL_XP_CYCLING.get());
@@ -411,15 +401,14 @@ public class AdvancementHandler {
     }
 
     /**
-     * Copper+ ambient cycling with aura matching:
-     * - Pure (no Path): normal cycling speed, no aura clash.
-     * - Matching ambient aura: refills core faster (1.75x) + absorbs vital aura.
-     * - Mismatched ambient aura: hurts health/channels every second + halved speed.
+     * External cycling (requires a chosen Path): draws ambient vital aura from the world.
+     * - Matching ambient aura: refills core fast (35%/s + 5%/s burst) + gathers vital aura for vials.
+     * - Mismatched ambient aura: hurts health/channels every second + halved speed (10%/s).
      */
-    private static void tickAmbientCycling(ServerPlayer player, ISacredArtist data, long time, double max) {
+    private static void tickExternalCycling(ServerPlayer player, ISacredArtist data, long time, double max) {
         double baseTick = max * SacredArtsConfig.CYCLING_REGEN_PCT.get() / 20.0;
-        AuraType match = data.hasPath() ? findMatchingAura(player, data) : null;
-        double rateMultiplier = !data.hasPath() ? 1.0 : (match != null ? 1.75 : 0.5);
+        AuraType match = findMatchingAura(player, data);
+        double rateMultiplier = match != null ? 1.75 : 0.5;
         data.addCycled(baseTick * rateMultiplier);
 
         if (time % 10 == 0) {
@@ -429,12 +418,11 @@ public class AdvancementHandler {
                     p.x, p.y, p.z, 4, 0.5, 0.5, 0.5, 0.02);
         }
         if (time % 20 == 0) {
-            if (data.hasPath()) {
-                if (match != null) {
-                    absorbMatchedAura(player, data, max, match);
-                } else {
-                    applyMismatchedAuraDamage(player);
-                }
+            if (match != null) {
+                absorbMatchedAura(player, data, max, match);
+                data.addLevelXp(1);
+            } else {
+                applyMismatchedAuraDamage(player);
             }
             absorbRemnant(player, data);
         }
@@ -653,40 +641,9 @@ public class AdvancementHandler {
                 player.removeEffect(MobEffects.POISON);
                 if (player.getHealth() < player.getMaxHealth() && data.getMadra() > 0) {
                     double cost = 3.0 / 20.0; // steep madra cost while regenerating missing hearts
-                    if (data.spendMadra(cost) || data.getMadra() > 0) {
-                        if (data.getMadra() < cost) data.setMadra(0);
-                        if (time % 10 == 0) {
-                            player.addEffect(new MobEffectInstance(
-                                    MobEffects.REGENERATION, 25, 1, false, false, true));
-                        }
+                    if (!data.spendMadra(cost)) {
+                        data.setMadra(0);
                     }
-                }
-            }
-            case RAINDROP -> {
-                if (time % 20 == 0) {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.MOVEMENT_SPEED, 60, 1, false, false, true));
-                }
-            }
-            case STEELBORN -> {
-                if (time % 20 == 0) {
-                    int amp = switch (data.getStage()) {
-                        case LOWGOLD, HIGHGOLD -> 1;
-                        case TRUEGOLD, UNDERLORD -> 2;
-                        case OVERLORD, ARCHLORD -> 3;
-                        case SAGE, HERALD, MONARCH -> 4;
-                        default -> 0;
-                    };
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.DAMAGE_BOOST, 60, amp, false, false, true));
-                }
-            }
-            case PUPPETEERS -> {
-                if (time % 20 == 0) {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.JUMP, 60, 1, false, false, true));
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.MOVEMENT_SPEED, 60, 0, false, false, true));
                 }
             }
             case SKYHUNTER -> {
@@ -696,6 +653,8 @@ public class AdvancementHandler {
                 }
             }
             default -> {
+                // Raindrop (Speed III), Steelborn (Strength), Puppeteer's (Jump II + Speed I),
+                // and Bloodforged Regen II are applied additively by StatStackHandler.
             }
         }
     }
@@ -828,15 +787,6 @@ public class AdvancementHandler {
         double y = pos.y + player.getRandom().nextDouble() * 1.8;
         player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 1, 0.08, 0.08, 0.08, 0.01);
         player.serverLevel().sendParticles(ParticleTypes.FLAME, x, y, z, 1, 0.08, 0.08, 0.08, 0.01);
-    }
-
-    private static PlayerTeam getOrCreateTeam(Scoreboard scoreboard, String name, ChatFormatting color) {
-        PlayerTeam team = scoreboard.getPlayerTeam(name);
-        if (team == null) {
-            team = scoreboard.addPlayerTeam(name);
-            team.setColor(color);
-        }
-        return team;
     }
 
     /** Cycling near a Remnant absorbs its spirit: madra and Path Mastery. */

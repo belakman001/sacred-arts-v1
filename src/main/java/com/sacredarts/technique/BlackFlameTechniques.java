@@ -39,7 +39,7 @@ public class BlackFlameTechniques {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
                         int seconds = (int) (20 * p);
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, seconds, 1);
+                        selfEffect(player, "burning_cloak", MobEffects.MOVEMENT_SPEED, seconds, 1);
                         for (LivingEntity e : targetsAround(player, 4)) {
                             e.setSecondsOnFire((int) (4 * p));
                         }

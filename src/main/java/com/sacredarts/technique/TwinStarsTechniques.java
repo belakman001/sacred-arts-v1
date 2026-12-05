@@ -31,8 +31,8 @@ public class TwinStarsTechniques {
                 new Technique("soul_cloak", Path.TWIN_STARS, TechniqueType.ENFORCER, 10) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.NIGHT_VISION, (int) (60 * p), 0);
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, (int) (20 * p), 0);
+                        selfEffect(player, "soul_cloak", MobEffects.NIGHT_VISION, (int) (60 * p), 0);
+                        selfEffect(player, "soul_cloak", MobEffects.MOVEMENT_SPEED, (int) (20 * p), 0);
                     }
                 },
                 new Technique("hollow_domain", Path.TWIN_STARS, TechniqueType.RULER, 16) {
@@ -56,8 +56,8 @@ public class TwinStarsTechniques {
                 new Technique("twin_barrier", Path.TWIN_STARS, TechniqueType.FORGER, 12) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.DAMAGE_RESISTANCE, (int) (30 * p), 1);
-                        selfEffect(player, MobEffects.ABSORPTION, (int) (30 * p), 1);
+                        selfEffect(player, "twin_barrier", MobEffects.DAMAGE_RESISTANCE, (int) (30 * p), 1);
+                        selfEffect(player, "twin_barrier", MobEffects.ABSORPTION, (int) (30 * p), 1);
                     }
                 }
         );

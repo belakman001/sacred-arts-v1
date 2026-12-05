@@ -4,10 +4,9 @@ import com.sacredarts.SacredArts;
 import com.sacredarts.advancement.Stage;
 import com.sacredarts.aura.AuraHelper;
 import com.sacredarts.aura.AuraType;
-import com.sacredarts.client.ClientPacketHandler;
-import com.sacredarts.client.SacredFoxModel;
-import com.sacredarts.client.SacredFoxRenderer;
+import com.sacredarts.data.ISacredArtist;
 import com.sacredarts.entity.ModEntities;
+import com.sacredarts.item.GuideBook;
 import com.sacredarts.network.CastTechniquePacket;
 import com.sacredarts.network.CyclePacket;
 import com.sacredarts.network.IronBodyActivePacket;
@@ -16,18 +15,19 @@ import com.sacredarts.network.RequestSpiritScanPacket;
 import com.sacredarts.network.ToggleCopperSightPacket;
 import com.sacredarts.network.ToggleJadeSensePacket;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -66,38 +66,17 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = SacredArts.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static class ForgeBus {
-        private static boolean wasCycling = false;
+        private static ISacredArtist.CycleMode lastCycleMode = ISacredArtist.CycleMode.NONE;
         private static int lastScannedId = -1;
         private static long lastScanTick = -100;
 
         @SubscribeEvent
-        public static void onKeyInput(InputEvent.Key event) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.screen != null) return;
-            boolean sneak = mc.player.isShiftKeyDown();
-            if (KeyBindings.TECH_1.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(0, sneak));
-            } else if (KeyBindings.TECH_2.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(1, sneak));
-            } else if (KeyBindings.TECH_3.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(2, sneak));
-            } else if (KeyBindings.TECH_4.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(3, sneak));
-            }
-            if (KeyBindings.MENU.consumeClick()) {
-                // Opening only — closing is handled by StatsScreen.keyPressed,
-                // because IN_GAME keybinds don't fire while a screen is open.
-                ClientPacketHandler.openStatsScreen();
-            }
-            if (KeyBindings.COPPER_SIGHT.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new ToggleCopperSightPacket());
-            }
-            if (KeyBindings.JADE_SENSE.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new ToggleJadeSensePacket());
-            }
-            if (KeyBindings.IRON_BODY.consumeClick()) {
-                ModNetwork.CHANNEL.sendToServer(new IronBodyActivePacket());
-            }
+        public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+            if (!event.getLevel().isClientSide()) return;
+            if (!GuideBook.isGuideBook(event.getItemStack())) return;
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            ClientPacketHandler.openGuideBookScreen();
         }
 
         @SubscribeEvent
@@ -105,10 +84,45 @@ public class ClientEvents {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
-            boolean down = KeyBindings.CYCLE.isDown();
-            if (down != wasCycling) {
-                wasCycling = down;
-                ModNetwork.CHANNEL.sendToServer(new CyclePacket(down));
+
+            if (mc.screen == null) {
+                boolean sneak = mc.player.isShiftKeyDown();
+                if (KeyBindings.TECH_1.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(0, sneak));
+                } else if (KeyBindings.TECH_2.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(1, sneak));
+                } else if (KeyBindings.TECH_3.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(2, sneak));
+                } else if (KeyBindings.TECH_4.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new CastTechniquePacket(3, sneak));
+                }
+                if (KeyBindings.MENU.consumeClick()) {
+                    // Opening only — closing is handled by StatsScreen.keyPressed,
+                    // because IN_GAME keybinds don't fire while a screen is open.
+                    ClientPacketHandler.openStatsScreen();
+                }
+                if (KeyBindings.COPPER_SIGHT.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new ToggleCopperSightPacket());
+                }
+                if (KeyBindings.JADE_SENSE.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new ToggleJadeSensePacket());
+                }
+                if (KeyBindings.IRON_BODY.consumeClick()) {
+                    ModNetwork.CHANNEL.sendToServer(new IronBodyActivePacket());
+                }
+            }
+
+            ISacredArtist.CycleMode mode = ISacredArtist.CycleMode.NONE;
+            if (mc.screen == null) {
+                if (KeyBindings.CYCLE_INTERNAL.isDown()) {
+                    mode = ISacredArtist.CycleMode.INTERNAL;
+                } else if (KeyBindings.CYCLE_EXTERNAL.isDown()) {
+                    mode = ISacredArtist.CycleMode.EXTERNAL;
+                }
+            }
+            if (mode != lastCycleMode) {
+                lastCycleMode = mode;
+                ModNetwork.CHANNEL.sendToServer(new CyclePacket(mode));
             }
             if (!ClientData.enrolled) return;
             long time = mc.level.getGameTime();
@@ -134,8 +148,8 @@ public class ClientEvents {
                     double z = center.z + (mc.player.getRandom().nextDouble() - 0.5) * 10;
                     AuraType aura = AuraHelper.randomAmbientAura(mc.level, mc.player, mc.player.getRandom());
                     double vx = 0, vy = 0.01, vz = 0;
-                    if (ClientData.cycling) {
-                        // Motes stream into the caster while cycling.
+                    if (ClientData.cycleMode == 2 && ClientData.hasPath) {
+                        // Motes stream into the caster while external cycling with a Path.
                         Vec3 dir = center.subtract(x, y, z).normalize().scale(0.08);
                         vx = dir.x;
                         vy = dir.y;

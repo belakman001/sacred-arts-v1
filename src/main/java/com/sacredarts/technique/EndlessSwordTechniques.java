@@ -52,7 +52,7 @@ public class EndlessSwordTechniques {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
                         int seconds = (int) (20 * p);
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, seconds, 1);
+                        selfEffect(player, "flowing_sword", MobEffects.MOVEMENT_SPEED, seconds, 1);
                         // Silver glint for the whole duration (tick handler).
                         data.setSwordGlintTicks(seconds * 20);
                     }
@@ -69,8 +69,8 @@ public class EndlessSwordTechniques {
                 new Technique("hidden_sword", Path.ENDLESS_SWORD, TechniqueType.FORGER, 12) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.INVISIBILITY, (int) (10 * p), 0);
-                        selfEffect(player, MobEffects.DAMAGE_BOOST, (int) (15 * p), 0);
+                        selfEffect(player, "hidden_sword", MobEffects.INVISIBILITY, (int) (10 * p), 0);
+                        selfEffect(player, "hidden_sword", MobEffects.DAMAGE_BOOST, (int) (15 * p), 0);
                     }
                 }
         );

@@ -18,6 +18,7 @@ public class ClientData {
     public static String ironBodyId = "none";
     public static boolean goldsign = false;
     public static boolean cycling = false;
+    public static int cycleMode = 0;
     public static int level = 1;
     public static int levelXp = 0;
     public static int xpForNext = 100;
@@ -42,7 +43,7 @@ public class ClientData {
     public static void update(boolean enrolled, boolean hasPath, String pathId, String stageId,
                               double madra, double maxMadra, int mastery, int kills,
                               double cycledTotal, String ironBodyId, boolean goldsign,
-                              boolean cycling, int level, int levelXp, int xpForNext,
+                              boolean cycling, int cycleMode, int level, int levelXp, int xpForNext,
                               int stageMaxLevel, boolean copperSightEnabled,
                               boolean jadeSenseEnabled, double aura,
                               float ritualProgress, boolean madraEmptyLock,
@@ -61,6 +62,7 @@ public class ClientData {
         ClientData.ironBodyId = ironBodyId;
         ClientData.goldsign = goldsign;
         ClientData.cycling = cycling;
+        ClientData.cycleMode = cycleMode;
         ClientData.level = level;
         ClientData.levelXp = levelXp;
         ClientData.xpForNext = xpForNext;

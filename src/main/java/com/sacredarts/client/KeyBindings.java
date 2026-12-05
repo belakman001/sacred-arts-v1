@@ -13,7 +13,8 @@ public class KeyBindings {
     public static KeyMapping TECH_2;
     public static KeyMapping TECH_3;
     public static KeyMapping TECH_4;
-    public static KeyMapping CYCLE;
+    public static KeyMapping CYCLE_INTERNAL;
+    public static KeyMapping CYCLE_EXTERNAL;
     public static KeyMapping MENU;
     public static KeyMapping COPPER_SIGHT;
     public static KeyMapping JADE_SENSE;
@@ -28,8 +29,10 @@ public class KeyBindings {
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
         TECH_4 = new KeyMapping("key.sacredarts.technique_4", KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
-        CYCLE = new KeyMapping("key.sacredarts.cycle", KeyConflictContext.IN_GAME,
+        CYCLE_INTERNAL = new KeyMapping("key.sacredarts.cycle_internal", KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
+        CYCLE_EXTERNAL = new KeyMapping("key.sacredarts.cycle_external", KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
         MENU = new KeyMapping("key.sacredarts.menu", KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
         COPPER_SIGHT = new KeyMapping("key.sacredarts.copper_sight", KeyConflictContext.IN_GAME,
@@ -38,11 +41,13 @@ public class KeyBindings {
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
         IRON_BODY = new KeyMapping("key.sacredarts.iron_body", KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
+
         event.register(TECH_1);
         event.register(TECH_2);
         event.register(TECH_3);
         event.register(TECH_4);
-        event.register(CYCLE);
+        event.register(CYCLE_INTERNAL);
+        event.register(CYCLE_EXTERNAL);
         event.register(MENU);
         event.register(COPPER_SIGHT);
         event.register(JADE_SENSE);

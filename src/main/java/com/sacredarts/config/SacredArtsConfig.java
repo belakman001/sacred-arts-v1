@@ -5,7 +5,9 @@ import net.minecraftforge.common.ForgeConfigSpec;
 public class SacredArtsConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue PASSIVE_REGEN_PCT;
+    public static final ForgeConfigSpec.DoubleValue INTERNAL_CYCLING_REGEN_PCT;
     public static final ForgeConfigSpec.DoubleValue CYCLING_REGEN_PCT;
+    public static final ForgeConfigSpec.DoubleValue MADRA_PER_LEVEL;
     public static final ForgeConfigSpec.IntValue MASTERY_PER_CAST;
     public static final ForgeConfigSpec.IntValue MASTERY_PER_KILL;
     public static final ForgeConfigSpec.IntValue LEVEL_XP_PER_LEVEL;
@@ -21,9 +23,15 @@ public class SacredArtsConfig {
         PASSIVE_REGEN_PCT = builder
                 .comment("Passive madra regen, as a fraction of max madra per second.")
                 .defineInRange("passiveRegenPerSecond", 0.03, 0.0, 1.0);
+        INTERNAL_CYCLING_REGEN_PCT = builder
+                .comment("Copper+ internal cycling madra regen, as a fraction of max madra per second.")
+                .defineInRange("internalCyclingRegenPerSecond", 0.08, 0.0, 2.0);
         CYCLING_REGEN_PCT = builder
-                .comment("Madra regen while cycling, as a fraction of max madra per second.")
+                .comment("External cycling base madra regen, as a fraction of max madra per second (multiplied by 1.75 in matching aura, 0.5 in mismatch).")
                 .defineInRange("cyclingRegenPerSecond", 0.20, 0.0, 2.0);
+        MADRA_PER_LEVEL = builder
+                .comment("Additional max madra gained per level above 1.")
+                .defineInRange("madraPerLevel", 2.0, 0.0, 100.0);
         builder.pop();
 
         builder.push("mastery");

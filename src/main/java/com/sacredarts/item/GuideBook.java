@@ -40,6 +40,16 @@ public final class GuideBook {
     private GuideBook() {
     }
 
+    public static String[] getPages() {
+        return PAGES;
+    }
+
+    public static boolean isGuideBook(ItemStack stack) {
+        if (stack.isEmpty() || !stack.is(Items.WRITTEN_BOOK)) return false;
+        CompoundTag tag = stack.getTag();
+        return tag != null && TITLE.equals(tag.getString("title")) && AUTHOR.equals(tag.getString("author"));
+    }
+
     public static ItemStack create() {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         CompoundTag tag = new CompoundTag();

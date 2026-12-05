@@ -39,7 +39,7 @@ public class HollowKingTechniques {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
                         int seconds = (int) (30 * p);
-                        selfEffect(player, MobEffects.DAMAGE_RESISTANCE, seconds, 2);
+                        selfEffect(player, "hollow_kings_armor", MobEffects.DAMAGE_RESISTANCE, seconds, 2);
                         // Spectral armor for the whole duration (tick handler).
                         data.setArmorTicks(seconds * 20);
                     }
@@ -109,7 +109,7 @@ public class HollowKingTechniques {
         return new Technique("hollow_king_manifest", Path.HOLLOW_KING, TechniqueType.ENFORCER, 40) {
             @Override public void cast(ServerPlayer player, ISacredArtist data) {
                 double p = data.getPowerMultiplier();
-                selfEffect(player, MobEffects.DAMAGE_RESISTANCE, (int) (20 * p), 3);
+                selfEffect(player, "hollow_king_manifest", MobEffects.DAMAGE_RESISTANCE, (int) (20 * p), 3);
                 for (LivingEntity e : targetsAround(player, 10)) {
                     Vec3 away = e.position().subtract(player.position()).normalize();
                     e.setDeltaMovement(away.scale(2.5).add(0, 0.6, 0));

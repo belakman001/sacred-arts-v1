@@ -27,8 +27,8 @@ public class WhiteFoxTechniques {
                 new Technique("fox_tail", Path.WHITE_FOX, TechniqueType.ENFORCER, 10) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.INVISIBILITY, (int) (8 * p), 0);
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, (int) (10 * p), 1);
+                        selfEffect(player, "fox_tail", MobEffects.INVISIBILITY, (int) (8 * p), 0);
+                        selfEffect(player, "fox_tail", MobEffects.MOVEMENT_SPEED, (int) (10 * p), 1);
                     }
                 },
                 new Technique("fox_dream", Path.WHITE_FOX, TechniqueType.RULER, 14) {
@@ -48,8 +48,8 @@ public class WhiteFoxTechniques {
                 new Technique("fox_mirror", Path.WHITE_FOX, TechniqueType.FORGER, 12) {
                     @Override public void cast(ServerPlayer player, ISacredArtist data) {
                         double p = data.getPowerMultiplier();
-                        selfEffect(player, MobEffects.INVISIBILITY, (int) (6 * p), 0);
-                        selfEffect(player, MobEffects.MOVEMENT_SPEED, (int) (10 * p), 0);
+                        selfEffect(player, "fox_mirror", MobEffects.INVISIBILITY, (int) (6 * p), 0);
+                        selfEffect(player, "fox_mirror", MobEffects.MOVEMENT_SPEED, (int) (10 * p), 0);
                         for (LivingEntity e : targetsAround(player, 8)) {
                             debuff(e, MobEffects.BLINDNESS, (int) (5 * p), 0);
                         }

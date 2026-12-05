@@ -45,6 +45,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -221,34 +222,45 @@ public class SacredArts {
                 if (data.hasPath()) {
                     data.addMastery(SacredArtsConfig.MASTERY_PER_KILL.get());
                 }
-                data.addLevelXp(SacredArtsConfig.LEVEL_XP_PER_KILL.get());
             });
         }
     }
 
-    /** Mastery, stage, Path, Iron Body, etc. are preserved across death (reviveCaps required in 1.20.1). */
+    /** Right-clicking the Guide Book cancels vanilla book opening; client opens GuideBookScreen. */
+    @SubscribeEvent
+    public void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (!GuideBook.isGuideBook(event.getItemStack())) return;
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+    }
+
+    /**
+     * Stage, level, Path, Iron Body, madra, mastery, etc. are preserved across death and End-portal clone.
+     * reviveCaps + SacredArtistProvider lazy re-wrap ensures oldData is always readable.
+     */
     @SubscribeEvent
     public void onPlayerClone(PlayerEvent.Clone event) {
-        if (!event.isWasDeath()) return;
         event.getOriginal().reviveCaps();
         try {
             event.getOriginal().getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(oldData ->
                     event.getEntity().getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(newData -> {
                         newData.deserializeNBT(oldData.serializeNBT());
-                        newData.setSandviperVenom(false);
-                        newData.setBloodforgedReady(false);
-                        newData.setBloodforgedTicks(0);
-                        newData.setSteelbornReady(false);
-                        newData.setSteelbornTicks(0);
-                        newData.setRitualProgress(0f);
-                        newData.setStrikerChargeTicks(0);
-                        newData.setFistChargeTicks(0);
-                        newData.setCloakTicks(0);
-                        newData.setSwordGlintTicks(0);
-                        newData.setSwordAuraTicks(0);
-                        newData.setArmorTicks(0);
-                        newData.setSilenceTicks(0);
-                        newData.setTechniqueCastLockTicks(0);
+                        if (event.isWasDeath()) {
+                            newData.setSandviperVenom(false);
+                            newData.setBloodforgedReady(false);
+                            newData.setBloodforgedTicks(0);
+                            newData.setSteelbornReady(false);
+                            newData.setSteelbornTicks(0);
+                            newData.setRitualProgress(0f);
+                            newData.setStrikerChargeTicks(0);
+                            newData.setFistChargeTicks(0);
+                            newData.setCloakTicks(0);
+                            newData.setSwordGlintTicks(0);
+                            newData.setSwordAuraTicks(0);
+                            newData.setArmorTicks(0);
+                            newData.setSilenceTicks(0);
+                            newData.setTechniqueCastLockTicks(0);
+                        }
                         if (event.getEntity() instanceof ServerPlayer sp) {
                             AdvancementHandler.applyIronBodyAttributes(sp, newData);
                         }

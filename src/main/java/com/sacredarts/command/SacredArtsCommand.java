@@ -31,6 +31,7 @@ import java.util.Arrays;
 public class SacredArtsCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sacredarts")
+                .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("status").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
@@ -83,10 +84,6 @@ public class SacredArtsCommand {
                                     player.getCapability(ModCapabilities.SACRED_ARTIST).ifPresent(data -> {
                                         Stage s = Stage.byId(id);
                                         data.setStage(s);
-                                        if (data.getLevel() > s.getMaxLevel()) {
-                                            data.setLevel(s.getMaxLevel());
-                                        }
-                                        data.setMadra(data.getMaxMadra());
                                         ModNetwork.syncPlayer(player);
                                         player.sendSystemMessage(Component.translatable(
                                                 "message.sacredarts.stage_up", s.getDisplayName()));

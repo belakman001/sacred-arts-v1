@@ -16,7 +16,7 @@ public class ClientPacketHandler {
         ClientData.update(msg.isEnrolled(), msg.hasPath(), msg.getPathId(), msg.getStageId(),
                 msg.getMadra(), msg.getMaxMadra(), msg.getMastery(), msg.getKills(),
                 msg.getCycledTotal(), msg.getIronBodyId(), msg.hasGoldsign(),
-                msg.isCycling(), msg.getLevel(), msg.getLevelXp(), msg.getXpForNext(),
+                msg.isCycling(), msg.getCycleMode(), msg.getLevel(), msg.getLevelXp(), msg.getXpForNext(),
                 msg.getStageMaxLevel(), msg.isCopperSightEnabled(), msg.isJadeSenseEnabled(),
                 msg.getAura(), msg.getRitualProgress(), msg.isMadraEmptyLock(),
                 msg.getRaindropDodges(), msg.getSkyhunterCarrots(), msg.getMountainrootMined(),
@@ -54,5 +54,9 @@ public class ClientPacketHandler {
         if (ClientData.enrolled) {
             Minecraft.getInstance().setScreen(new StatsScreen());
         }
+    }
+
+    public static void openGuideBookScreen() {
+        Minecraft.getInstance().setScreen(new GuideBookScreen());
     }
 }

@@ -233,7 +233,11 @@ public final class TechniqueHelper {
     }
 
     public static void selfEffect(ServerPlayer player, MobEffect effect, int seconds, int amplifier) {
-        player.addEffect(new MobEffectInstance(effect, seconds * 20, amplifier, false, false, true));
+        selfEffect(player, "technique", effect, seconds, amplifier);
+    }
+
+    public static void selfEffect(ServerPlayer player, String sourceKey, MobEffect effect, int seconds, int amplifier) {
+        com.sacredarts.data.StatStackHandler.addTechniqueEffect(player, sourceKey, effect, seconds, amplifier);
     }
 
     public static void debuff(LivingEntity target, MobEffect effect, int seconds, int amplifier) {

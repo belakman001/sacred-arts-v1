@@ -21,7 +21,7 @@ public class SacredArtist implements ISacredArtist {
     private int kills = 0;
     private IronBody ironBody = IronBody.NONE;
     private boolean goldsign = false;
-    private boolean cycling = false;
+    private CycleMode cycleMode = CycleMode.NONE;
     private boolean copperSightEnabled = false;
     private boolean jadeSenseEnabled = false;
 
@@ -69,7 +69,6 @@ public class SacredArtist implements ISacredArtist {
     @Override public void setStage(Stage stage) {
         this.stage = stage;
         this.enrolled = true;
-        if (madra > getMaxMadra()) madra = getMaxMadra();
     }
 
     @Override public Path getPath() { return path; }
@@ -102,7 +101,10 @@ public class SacredArtist implements ISacredArtist {
     }
 
     @Override public double getMadra() { return madra; }
-    @Override public double getMaxMadra() { return stage.getMaxMadra() + bonusMaxMadra; }
+    @Override public double getMaxMadra() {
+        return stage.getMaxMadra() + bonusMaxMadra
+                + Math.max(0, level - 1) * com.sacredarts.config.SacredArtsConfig.MADRA_PER_LEVEL.get();
+    }
     @Override public double getBonusMaxMadra() { return bonusMaxMadra; }
     @Override public void setBonusMaxMadra(double bonus) {
         this.bonusMaxMadra = Math.max(0, bonus);
@@ -153,8 +155,8 @@ public class SacredArtist implements ISacredArtist {
     @Override public boolean hasGoldsign() { return goldsign; }
     @Override public void setGoldsign(boolean goldsign) { this.goldsign = goldsign; }
 
-    @Override public boolean isCycling() { return cycling; }
-    @Override public void setCycling(boolean cycling) { this.cycling = cycling; }
+    @Override public CycleMode getCycleMode() { return cycleMode; }
+    @Override public void setCycleMode(CycleMode mode) { this.cycleMode = mode == null ? CycleMode.NONE : mode; }
 
     @Override public boolean isCopperSightEnabled() { return copperSightEnabled; }
     @Override public void setCopperSightEnabled(boolean enabled) { this.copperSightEnabled = enabled; }
@@ -320,41 +322,17 @@ public class SacredArtist implements ISacredArtist {
         channelsBroken = tag.getBoolean("channelsBroken");
         channelHealCycleTicks = tag.getInt("channelHealCycleTicks");
         aura = tag.getDouble("aura");
-        cycling = false;
+        cycleMode = CycleMode.NONE;
         ritualProgress = 0;
         techniqueCastLockTicks = 0;
         recentCastTicks.clear();
         enrolled = true;
     }
 
+    @Override
     public void enroll(Path path) {
         this.enrolled = true;
         this.hasPath = true;
         this.path = path;
-        this.stage = Stage.FOUNDATION;
-        this.mastery = 0;
-        this.level = 1;
-        this.levelXp = 0;
-        this.bonusMaxMadra = 0;
-        this.madra = getMaxMadra();
-        this.cycledTotal = 0;
-        this.madraEmptyLock = false;
-        this.ritualProgress = 0;
-        this.copperSightSurgeTicks = 0;
-        this.kills = 0;
-        this.ironBody = IronBody.NONE;
-        this.goldsign = false;
-        this.cycling = false;
-        this.copperSightEnabled = false;
-        this.jadeSenseEnabled = false;
-        this.sandviperVenom = false;
-        this.bloodforgedReady = false;
-        this.bloodforgedTicks = 0;
-        this.raindropDodges = 0;
-        this.steelbornReady = false;
-        this.steelbornTicks = 0;
-        this.skyhunterCarrots = 0;
-        this.mountainrootMined = 0;
-        this.aura = 0;
     }
 }

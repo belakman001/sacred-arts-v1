@@ -50,7 +50,6 @@ public class TechniqueHandler {
             }
             tech.cast(player, data);
             data.addMastery(SacredArtsConfig.MASTERY_PER_CAST.get());
-            data.addLevelXp(SacredArtsConfig.LEVEL_XP_PER_CAST.get());
         });
     }
 }
