@@ -21,7 +21,10 @@ public class ClientPacketHandler {
                 msg.getAura(), msg.getRitualProgress(), msg.isMadraEmptyLock(),
                 msg.getRaindropDodges(), msg.getSkyhunterCarrots(), msg.getMountainrootMined(),
                 msg.hasSandviperVenom(), msg.isBloodforgedReady(),
-                msg.getChannelStrain(), msg.isChannelsBroken(), msg.getChannelHealCycleTicks());
+                msg.getChannelStrain(), msg.isChannelsBroken(), msg.getChannelHealCycleTicks(),
+                msg.getCorePathId(), msg.hasJadeSight(), msg.isSpiralingCore(),
+                msg.hasContract(), msg.getContractBeastSpecies(),
+                msg.getIronToJadeProgress(), msg.getCompressProgress());
     }
 
     /** Server answered a Spirit Scan: show the readout briefly. */

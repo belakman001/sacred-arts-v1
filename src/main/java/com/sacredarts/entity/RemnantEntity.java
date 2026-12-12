@@ -1,5 +1,10 @@
 package com.sacredarts.entity;
 
+import com.sacredarts.adapter.CoreBridge;
+import com.sacredarts.advancement.Stage;
+import com.sacredarts.core.model.MadraType;
+import com.sacredarts.core.rules.ScaleDrops;
+import com.sacredarts.item.MadraScaleItem;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -9,6 +14,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -33,6 +39,8 @@ public class RemnantEntity extends Entity {
     private int colorRgb = 0xB3D9FF;
     private String sourceName = "Remnant";
     private Vec3 spawnPos = Vec3.ZERO;
+    private Stage remnantStage = null;
+    private MadraType madraType = null;
 
     public RemnantEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -47,7 +55,24 @@ public class RemnantEntity extends Entity {
         remnant.spawnPos = dead.position();
         remnant.sourceName = dead.getName().getString();
         remnant.colorRgb = colorFor(dead);
+        // TBD (Kaleb to decide): vanilla mob Remnants do not track a canon stage or MadraType yet;
+        // placeholder assigns Copper + Pure so Remnant scale drops work in-game.
+        remnant.remnantStage = Stage.COPPER;
+        remnant.madraType = MadraType.PURE;
         level.addFreshEntity(remnant);
+    }
+
+    public void setScaleProfile(Stage stage, MadraType madraType) {
+        this.remnantStage = stage;
+        this.madraType = madraType;
+    }
+
+    public Stage getRemnantStage() {
+        return remnantStage;
+    }
+
+    public MadraType getMadraType() {
+        return madraType;
     }
 
     private static int colorFor(LivingEntity mob) {
@@ -86,10 +111,23 @@ public class RemnantEntity extends Entity {
             if (level() instanceof ServerLevel serverLevel) {
                 Vec3 p = position().add(0, 1, 0);
                 serverLevel.sendParticles(dust(1.4f), p.x, p.y, p.z, 20, 0.5, 0.6, 0.5, 0.08);
+                dropScales(serverLevel);
             }
             discard();
         }
         return true;
+    }
+
+    private void dropScales(ServerLevel serverLevel) {
+        if (remnantStage == null || remnantStage == Stage.FOUNDATION || madraType == null) return;
+        com.sacredarts.core.model.Stage coreStage = CoreBridge.toCoreStage(remnantStage);
+        int count = ScaleDrops.rollCount(new java.util.Random(random.nextLong()), coreStage);
+        if (count <= 0) return;
+        ScaleDrops.Grade grade = coreStage.atLeast(com.sacredarts.core.model.Stage.UNDERLORD)
+                ? ScaleDrops.Grade.HIGH : ScaleDrops.Grade.LOW;
+        ItemEntity drop = new ItemEntity(serverLevel, getX(), getY() + 0.5, getZ(),
+                MadraScaleItem.create(madraType, grade, count));
+        serverLevel.addFreshEntity(drop);
     }
 
     @Override
@@ -133,6 +171,8 @@ public class RemnantEntity extends Entity {
         colorRgb = tag.getInt("colorRgb");
         sourceName = tag.getString("sourceName");
         spawnPos = new Vec3(tag.getDouble("spawnX"), tag.getDouble("spawnY"), tag.getDouble("spawnZ"));
+        remnantStage = tag.contains("remnantStage") ? Stage.byId(tag.getString("remnantStage")) : null;
+        madraType = tag.contains("madraType") ? CoreBridge.madraTypeById(tag.getString("madraType")) : null;
     }
 
     @Override
@@ -144,6 +184,12 @@ public class RemnantEntity extends Entity {
         tag.putDouble("spawnX", spawnPos.x);
         tag.putDouble("spawnY", spawnPos.y);
         tag.putDouble("spawnZ", spawnPos.z);
+        if (remnantStage != null) {
+            tag.putString("remnantStage", remnantStage.getId());
+        }
+        if (madraType != null) {
+            tag.putString("madraType", madraType.getId());
+        }
     }
 
     @Override

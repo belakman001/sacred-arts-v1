@@ -356,21 +356,31 @@ public class AdvancementHandler {
 
     /**
      * Internal cycling: uses your own madra without drawing ambient aura (never
-     * triggers aura-mismatch damage).
-     * - Foundation: drains madra (15%/s) to grow capacity until empty, then waits for 5% regen.
-     * - Copper+: gentle internal circulation (8%/s refill) + core expansion (+2% max/s up to stage cap).
+     * triggers aura-mismatch damage). Drains madra just above passive regen
+     * (4.0%/s drain vs 3.0%/s regen = 1.0%/s net drain) so sessions stay long
+     * (~100s from full) but cannot be held indefinitely. Stops at 0 until
+     * passive regen restores 5% of max.
+     * - Foundation: grows capacity up to +20.
+     * - Copper+: grows capacity (+2% max/s up to stage cap).
      */
     private static void tickInternalCycling(ServerPlayer player, ISacredArtist data,
                                             long time, double max, Stage stage) {
-        if (stage == Stage.FOUNDATION) {
-            if (data.isMadraEmptyLock()) {
+        if (data.isMadraEmptyLock()) {
+            if (data.getMadra() < max * 0.05) {
                 data.setCycling(false);
                 player.displayClientMessage(Component.translatable("message.sacredarts.core_empty_wait"), true);
                 ModNetwork.syncPlayer(player);
                 return;
             }
-            double drain = max * 0.15 / 20.0;
-            if (data.getMadra() <= drain) {
+            data.setMadraEmptyLock(false);
+            ModNetwork.syncPlayer(player);
+        }
+
+        double regen = max * SacredArtsConfig.PASSIVE_REGEN_PCT.get() / 20.0;
+        double drain = max * SacredArtsConfig.INTERNAL_CYCLING_DRAIN_PCT.get() / 20.0;
+        double netDrain = drain - regen;
+        if (netDrain > 0) {
+            if (data.getMadra() <= netDrain) {
                 data.setMadra(0);
                 data.setMadraEmptyLock(true);
                 data.setCycling(false);
@@ -378,18 +388,17 @@ public class AdvancementHandler {
                 ModNetwork.syncPlayer(player);
                 return;
             }
-            data.setMadra(data.getMadra() - drain);
-            data.addCycledOnly(drain);
+            data.setMadra(data.getMadra() - netDrain);
+        } else {
+            data.setMadra(data.getMadra() - netDrain);
+        }
+        data.addCycledOnly(drain);
+
+        if (stage == Stage.FOUNDATION) {
             data.addBonusMaxMadra(drain * 0.15, FOUNDATION_BONUS_CAP);
         } else {
-            double gain = max * SacredArtsConfig.INTERNAL_CYCLING_REGEN_PCT.get() / 20.0;
-            data.addCycled(gain);
             double bonusCap = Math.max(FOUNDATION_BONUS_CAP, stage.getMaxMadra() * 0.5);
             data.addBonusMaxMadra(max * 0.02 / 20.0, bonusCap);
-            if (data.isMadraEmptyLock() && data.getMadra() >= max * 0.05) {
-                data.setMadraEmptyLock(false);
-                ModNetwork.syncPlayer(player);
-            }
         }
 
         if (time % 10 == 0) {

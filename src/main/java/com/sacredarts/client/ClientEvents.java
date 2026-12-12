@@ -70,7 +70,7 @@ public class ClientEvents {
         private static int lastScannedId = -1;
         private static long lastScanTick = -100;
 
-        @SubscribeEvent
+        @SubscribeEvent(receiveCanceled = true)
         public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
             if (!event.getLevel().isClientSide()) return;
             if (!GuideBook.isGuideBook(event.getItemStack())) return;

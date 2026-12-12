@@ -36,6 +36,13 @@ public class ClientData {
     public static double channelStrain = 0;
     public static boolean channelsBroken = false;
     public static int channelHealCycleTicks = 0;
+    public static String corePathId = "";
+    public static boolean jadeSight = false;
+    public static boolean spiralingCore = false;
+    public static boolean hasContract = false;
+    public static String contractBeastSpecies = "";
+    public static float ironToJadeProgress = 0;
+    public static float compressProgress = 0;
     /** Spirit Scan readout (client-only, set by SpiritScanResultPacket). */
     public static String scanText = null;
     public static long scanExpiryTick = 0;
@@ -49,7 +56,10 @@ public class ClientData {
                               float ritualProgress, boolean madraEmptyLock,
                               int raindropDodges, int skyhunterCarrots, int mountainrootMined,
                               boolean sandviperVenom, boolean bloodforgedReady,
-                              double channelStrain, boolean channelsBroken, int channelHealCycleTicks) {
+                              double channelStrain, boolean channelsBroken, int channelHealCycleTicks,
+                              String corePathId, boolean jadeSight, boolean spiralingCore,
+                              boolean hasContract, String contractBeastSpecies,
+                              float ironToJadeProgress, float compressProgress) {
         ClientData.enrolled = enrolled;
         ClientData.hasPath = hasPath;
         ClientData.pathId = pathId;
@@ -80,5 +90,12 @@ public class ClientData {
         ClientData.channelStrain = channelStrain;
         ClientData.channelsBroken = channelsBroken;
         ClientData.channelHealCycleTicks = channelHealCycleTicks;
+        ClientData.corePathId = corePathId;
+        ClientData.jadeSight = jadeSight;
+        ClientData.spiralingCore = spiralingCore;
+        ClientData.hasContract = hasContract;
+        ClientData.contractBeastSpecies = contractBeastSpecies;
+        ClientData.ironToJadeProgress = ironToJadeProgress;
+        ClientData.compressProgress = compressProgress;
     }
 }

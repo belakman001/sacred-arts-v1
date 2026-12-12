@@ -254,4 +254,59 @@ public class SacredArtsGameTests {
 
         helper.succeed();
     }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testInternalCyclingSlowDrain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "DrainTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        // Foundation internal cycling: 1s (20 ticks) drains ~1% net (4% drain - 3% regen), not 15%.
+        cap.setStage(Stage.FOUNDATION);
+        cap.setLevel(1);
+        double fStartMax = cap.getMaxMadra();
+        cap.setMadra(fStartMax);
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 20; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        double fRatio = cap.getMadra() / fStartMax;
+        helper.assertTrue(fRatio > 0.97 && fRatio < 0.999,
+                "Foundation internal cycling should drain slowly (~1%/s net), ratio=" + fRatio);
+
+        // Copper level 10 internal cycling: survives 20s (400 ticks) Steelborn window while draining,
+        // then eventually empties and locks until 5% passive regen.
+        cap.setStage(Stage.COPPER);
+        cap.setLevel(Stage.COPPER.getMaxLevel());
+        cap.setBonusMaxMadra(0);
+        cap.setMadraEmptyLock(false);
+        double cStartMax = cap.getMaxMadra();
+        cap.setMadra(cStartMax);
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < AdvancementHandler.STEELBORN_TICKS; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getMadra() < cStartMax && cap.getMadra() > cStartMax * 0.5,
+                "20s internal cycling should slowly drain without emptying: madra=" + cap.getMadra());
+        helper.assertTrue(cap.isInternalCycling(), "Should still be internal cycling after 20s");
+
+        for (int i = 0; i < 2500 && cap.isInternalCycling(); i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(!cap.isCycling() && cap.isMadraEmptyLock() && cap.getMadra() == 0.0,
+                "Internal cycling should eventually empty core and lock: madra=" + cap.getMadra()
+                        + ", locked=" + cap.isMadraEmptyLock());
+
+        // Passive regen restores >= 5% within 40 ticks (2s at 3%/s) and clears empty lock.
+        for (int i = 0; i < 40; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(!cap.isMadraEmptyLock() && cap.getMadra() >= cap.getMaxMadra() * 0.05,
+                "Passive regen should restore 5% and unlock core: madra=" + cap.getMadra()
+                        + ", locked=" + cap.isMadraEmptyLock());
+
+        helper.succeed();
+    }
 }

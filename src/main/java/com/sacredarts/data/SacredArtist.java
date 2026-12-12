@@ -52,6 +52,16 @@ public class SacredArtist implements ISacredArtist {
     private final java.util.ArrayDeque<Long> recentCastTicks = new java.util.ArrayDeque<>();
     private long lastCastGameTime = -1000;
     private double aura = 0;
+    private String corePathId = "";
+    private boolean jadeSight = false;
+    private boolean spiralingCore = false;
+    private boolean hasContract = false;
+    private java.util.UUID contractBeastUuid = null;
+    private String contractBeastSpecies = "";
+    private String contractBeastAura = "";
+    private String contractBeastStage = "";
+    private float ironToJadeProgress = 0;
+    private float compressProgress = 0;
 
     @Override public boolean isEnrolled() { return enrolled; }
     @Override public void setEnrolled(boolean enrolled) { this.enrolled = enrolled; }
@@ -62,6 +72,7 @@ public class SacredArtist implements ISacredArtist {
     @Override public void choosePath(Path path) {
         this.path = path;
         this.hasPath = true;
+        this.corePathId = coreIdFor(path);
         this.mastery = 0;
     }
 
@@ -72,7 +83,24 @@ public class SacredArtist implements ISacredArtist {
     }
 
     @Override public Path getPath() { return path; }
-    @Override public void setPath(Path path) { this.path = path; }
+    @Override public void setPath(Path path) {
+        this.path = path;
+        if (this.hasPath && path != null) {
+            this.corePathId = coreIdFor(path);
+        }
+    }
+
+    private static String coreIdFor(Path path) {
+        if (path == null) return "";
+        return switch (path) {
+            case BLACK_FLAME -> "black-flame";
+            case TWIN_STARS -> "twin-stars";
+            case ENDLESS_SWORD -> "endless-sword";
+            case HOLLOW_KING -> "hollow-king";
+            case WHITE_FOX -> "white-fox";
+            case SANDVIPER -> "sandviper";
+        };
+    }
 
     @Override public int getMastery() { return mastery; }
     @Override public void addMastery(int amount) { this.mastery = Math.max(0, mastery + amount); }
@@ -230,6 +258,61 @@ public class SacredArtist implements ISacredArtist {
     @Override public void setAura(double aura) { this.aura = Math.max(0, Math.min(100, aura)); }
     @Override public void addAura(double amount) { setAura(aura + amount); }
 
+    @Override public String getCorePathId() {
+        if (!hasPath) return "";
+        return (corePathId == null || corePathId.isEmpty()) ? coreIdFor(path) : corePathId;
+    }
+    @Override public void setCorePathId(String corePathId) {
+        this.corePathId = corePathId == null ? "" : corePathId;
+        if (!this.corePathId.isEmpty()) {
+            this.hasPath = true;
+            switch (this.corePathId) {
+                case "black-flame" -> this.path = Path.BLACK_FLAME;
+                case "twin-stars" -> this.path = Path.TWIN_STARS;
+                case "endless-sword" -> this.path = Path.ENDLESS_SWORD;
+                case "hollow-king" -> this.path = Path.HOLLOW_KING;
+                case "white-fox" -> this.path = Path.WHITE_FOX;
+                case "sandviper" -> this.path = Path.SANDVIPER;
+                default -> { /* 5 newer core Paths have no mod enum entry yet */ }
+            }
+        }
+    }
+
+    @Override public boolean hasJadeSight() { return jadeSight; }
+    @Override public void setJadeSight(boolean jadeSight) { this.jadeSight = jadeSight; }
+
+    @Override public boolean isSpiralingCore() { return spiralingCore; }
+    @Override public void setSpiralingCore(boolean spiraling) { this.spiralingCore = spiraling; }
+
+    @Override public boolean hasBeastContract() { return hasContract; }
+    @Override public java.util.UUID getContractBeastUuid() { return contractBeastUuid; }
+    @Override public String getContractBeastSpecies() { return contractBeastSpecies; }
+    @Override public String getContractBeastAura() { return contractBeastAura; }
+    @Override public String getContractBeastStage() { return contractBeastStage; }
+    @Override public void setBeastContract(java.util.UUID beastUuid, String species, String auraId, String stageId) {
+        this.hasContract = true;
+        this.contractBeastUuid = beastUuid;
+        this.contractBeastSpecies = species == null ? "" : species;
+        this.contractBeastAura = auraId == null ? "" : auraId;
+        this.contractBeastStage = stageId == null ? "" : stageId;
+    }
+    @Override public void clearBeastContract() {
+        this.hasContract = false;
+        this.contractBeastUuid = null;
+        this.contractBeastSpecies = "";
+        this.contractBeastAura = "";
+        this.contractBeastStage = "";
+    }
+
+    @Override public float getIronToJadeProgress() { return ironToJadeProgress; }
+    @Override public void setIronToJadeProgress(float progress) {
+        this.ironToJadeProgress = Math.max(0f, Math.min(1f, progress));
+    }
+    @Override public float getCompressProgress() { return compressProgress; }
+    @Override public void setCompressProgress(float progress) {
+        this.compressProgress = Math.max(0f, Math.min(1f, progress));
+    }
+
     @Override
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
@@ -273,6 +356,16 @@ public class SacredArtist implements ISacredArtist {
         tag.putBoolean("channelsBroken", channelsBroken);
         tag.putInt("channelHealCycleTicks", channelHealCycleTicks);
         tag.putDouble("aura", aura);
+        tag.putString("corePathId", getCorePathId());
+        tag.putBoolean("jadeSight", jadeSight);
+        tag.putBoolean("spiralingCore", spiralingCore);
+        tag.putBoolean("hasContract", hasContract);
+        if (contractBeastUuid != null) {
+            tag.putUUID("contractBeastUuid", contractBeastUuid);
+        }
+        tag.putString("contractBeastSpecies", contractBeastSpecies);
+        tag.putString("contractBeastAura", contractBeastAura);
+        tag.putString("contractBeastStage", contractBeastStage);
         return tag;
     }
 
@@ -322,6 +415,19 @@ public class SacredArtist implements ISacredArtist {
         channelsBroken = tag.getBoolean("channelsBroken");
         channelHealCycleTicks = tag.getInt("channelHealCycleTicks");
         aura = tag.getDouble("aura");
+        corePathId = tag.getString("corePathId");
+        if (hasPath && corePathId.isEmpty()) {
+            corePathId = coreIdFor(path);
+        }
+        jadeSight = tag.getBoolean("jadeSight");
+        spiralingCore = tag.getBoolean("spiralingCore");
+        hasContract = tag.getBoolean("hasContract");
+        contractBeastUuid = tag.hasUUID("contractBeastUuid") ? tag.getUUID("contractBeastUuid") : null;
+        contractBeastSpecies = tag.getString("contractBeastSpecies");
+        contractBeastAura = tag.getString("contractBeastAura");
+        contractBeastStage = tag.getString("contractBeastStage");
+        ironToJadeProgress = 0;
+        compressProgress = 0;
         cycleMode = CycleMode.NONE;
         ritualProgress = 0;
         techniqueCastLockTicks = 0;
@@ -334,5 +440,6 @@ public class SacredArtist implements ISacredArtist {
         this.enrolled = true;
         this.hasPath = true;
         this.path = path;
+        this.corePathId = coreIdFor(path);
     }
 }

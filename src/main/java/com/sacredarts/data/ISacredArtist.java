@@ -208,4 +208,33 @@ public interface ISacredArtist extends INBTSerializable<CompoundTag> {
     double getAura();
     void setAura(double aura);
     void addAura(double amount);
+
+    // ---- Iron -> Jade adapter state (persisted across death via NBT) ----
+
+    /** Core Path id (supports all 11 core Paths including those without mod techniques yet). */
+    String getCorePathId();
+    void setCorePathId(String corePathId);
+
+    /** Jade Sight (spiritual sense) granted upon reaching Jade. */
+    boolean hasJadeSight();
+    void setJadeSight(boolean jadeSight);
+
+    /** Spiraling core visual/state granted upon reaching Jade. */
+    boolean isSpiralingCore();
+    void setSpiralingCore(boolean spiraling);
+
+    /** Bonded sacred beast contract state (persisted across death). */
+    boolean hasBeastContract();
+    java.util.UUID getContractBeastUuid();
+    String getContractBeastSpecies();
+    String getContractBeastAura();
+    String getContractBeastStage();
+    void setBeastContract(java.util.UUID beastUuid, String species, String auraId, String stageId);
+    void clearBeastContract();
+
+    /** Transient progress [0..1] for HUD feedback during Iron -> Jade / self-compression. */
+    float getIronToJadeProgress();
+    void setIronToJadeProgress(float progress);
+    float getCompressProgress();
+    void setCompressProgress(float progress);
 }

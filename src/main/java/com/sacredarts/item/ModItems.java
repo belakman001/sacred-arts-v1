@@ -18,6 +18,10 @@ public class ModItems {
             ITEMS.register("remnant_core", RemnantCoreItem::new);
     public static final RegistryObject<Item> MADRA_PILL =
             ITEMS.register("madra_pill", MadraPillItem::new);
+    public static final RegistryObject<Item> JADE_PILL =
+            ITEMS.register("jade_pill", JadePillItem::new);
+    public static final RegistryObject<Item> MADRA_SCALE =
+            ITEMS.register("madra_scale", MadraScaleItem::new);
     public static final RegistryObject<Item> AURA_VIAL =
             ITEMS.register("aura_vial", AuraVialItem::new);
     public static final RegistryObject<Item> FILLED_AURA_VIAL =

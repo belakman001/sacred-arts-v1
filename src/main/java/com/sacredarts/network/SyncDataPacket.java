@@ -39,6 +39,13 @@ public class SyncDataPacket {
     private final double channelStrain;
     private final boolean channelsBroken;
     private final int channelHealCycleTicks;
+    private final String corePathId;
+    private final boolean jadeSight;
+    private final boolean spiralingCore;
+    private final boolean hasContract;
+    private final String contractBeastSpecies;
+    private final float ironToJadeProgress;
+    private final float compressProgress;
 
     public SyncDataPacket(ISacredArtist data) {
         this.enrolled = data.isEnrolled();
@@ -71,6 +78,13 @@ public class SyncDataPacket {
         this.channelStrain = data.getChannelStrain();
         this.channelsBroken = data.isChannelsBroken();
         this.channelHealCycleTicks = data.getChannelHealCycleTicks();
+        this.corePathId = data.getCorePathId();
+        this.jadeSight = data.hasJadeSight();
+        this.spiralingCore = data.isSpiralingCore();
+        this.hasContract = data.hasBeastContract();
+        this.contractBeastSpecies = data.getContractBeastSpecies();
+        this.ironToJadeProgress = data.getIronToJadeProgress();
+        this.compressProgress = data.getCompressProgress();
     }
 
     public SyncDataPacket(FriendlyByteBuf buf) {
@@ -104,6 +118,13 @@ public class SyncDataPacket {
         this.channelStrain = buf.readDouble();
         this.channelsBroken = buf.readBoolean();
         this.channelHealCycleTicks = buf.readInt();
+        this.corePathId = buf.readUtf();
+        this.jadeSight = buf.readBoolean();
+        this.spiralingCore = buf.readBoolean();
+        this.hasContract = buf.readBoolean();
+        this.contractBeastSpecies = buf.readUtf();
+        this.ironToJadeProgress = buf.readFloat();
+        this.compressProgress = buf.readFloat();
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -137,6 +158,13 @@ public class SyncDataPacket {
         buf.writeDouble(channelStrain);
         buf.writeBoolean(channelsBroken);
         buf.writeInt(channelHealCycleTicks);
+        buf.writeUtf(corePathId);
+        buf.writeBoolean(jadeSight);
+        buf.writeBoolean(spiralingCore);
+        buf.writeBoolean(hasContract);
+        buf.writeUtf(contractBeastSpecies);
+        buf.writeFloat(ironToJadeProgress);
+        buf.writeFloat(compressProgress);
     }
 
     public static void handle(SyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -174,4 +202,11 @@ public class SyncDataPacket {
     public double getChannelStrain() { return channelStrain; }
     public boolean isChannelsBroken() { return channelsBroken; }
     public int getChannelHealCycleTicks() { return channelHealCycleTicks; }
+    public String getCorePathId() { return corePathId; }
+    public boolean hasJadeSight() { return jadeSight; }
+    public boolean isSpiralingCore() { return spiralingCore; }
+    public boolean hasContract() { return hasContract; }
+    public String getContractBeastSpecies() { return contractBeastSpecies; }
+    public float getIronToJadeProgress() { return ironToJadeProgress; }
+    public float getCompressProgress() { return compressProgress; }
 }
