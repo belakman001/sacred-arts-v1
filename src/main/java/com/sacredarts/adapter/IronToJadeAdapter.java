@@ -131,7 +131,31 @@ public final class IronToJadeAdapter {
     }
 
     /**
+     * Contract block check that allows ALL Iron Bodies (including Basic) to bond a Jade+ beast.
+     * Basic remains Basic and keeps its Truegold cap, matching the Jade Pill route.
+     * Note: vendored core {@link IronToJade#contractBlockReason} still runs {@code purgeGateReason};
+     * adapted here without patching src/core.
+     */
+    public static Optional<String> contractBlockReason(ISacredArtist data, SacredBeast beast, @Nullable Path chosenPath) {
+        return IronToJade.contractBlockReason(contractSnapshot(CoreBridge.toCoreArtist(data)), beast, chosenPath);
+    }
+
+    private static Artist contractSnapshot(Artist raw) {
+        if (raw.getIronBody() != com.sacredarts.core.model.IronBody.BASIC) {
+            return raw;
+        }
+        Artist copy = new Artist(raw.getStage(), raw.getLevel(), com.sacredarts.core.model.IronBody.PERFECT);
+        copy.setPath(raw.getPath());
+        copy.setMadra(raw.getMadra());
+        if (raw.hasActiveContract()) {
+            copy.setActiveContract(raw.getActiveContract());
+        }
+        return copy;
+    }
+
+    /**
      * Attempts to begin a Beast Contract 20-second cycle session after the beast trial completes.
+     * Any Iron Body (including Basic) may contract a Jade+ beast; Basic keeps its Truegold cap.
      */
     public static boolean tryBeginContract(ServerPlayer player, ISacredArtist data, SacredBeast beast,
                                            @Nullable Path chosenPath, @Nullable UUID beastUuid) {
@@ -139,14 +163,13 @@ public final class IronToJadeAdapter {
             ActiveAdvancement active = SESSIONS.get(player.getUUID());
             return active.session.getMethod() == IronToJade.Method.CONTRACT;
         }
-        Artist snapshot = CoreBridge.toCoreArtist(data);
+        Artist snapshot = contractSnapshot(CoreBridge.toCoreArtist(data));
         Optional<String> blocked = IronToJade.contractBlockReason(snapshot, beast, chosenPath);
         if (blocked.isPresent()) {
-            // When a pathless Iron artist (non-Basic, no active contract) meets a Jade+ beast
+            // When a pathless Iron artist (no active contract) meets a Jade+ beast
             // whose aura matches multiple Paths, open the Path selection screen instead of only blocking.
             if (chosenPath == null && !snapshot.hasPath() && !beast.isPure()
                     && snapshot.getStage() == com.sacredarts.core.model.Stage.IRON
-                    && IronToJade.purgeGateReason(snapshot).isEmpty()
                     && !snapshot.hasActiveContract()
                     && com.sacredarts.core.rules.BeastStages.canAdvancePlayer(beast.getStage())) {
                 List<Path> candidates = IronToJade.candidatePathsForBeast(beast);
@@ -295,6 +318,8 @@ public final class IronToJadeAdapter {
 
     private static void applySpiralEffects(ServerPlayer player) {
         for (AdvancementEffect eff : IronToJade.spiralEffects()) {
+            // Playtest tweak: soften spiral vision by omitting BLINDNESS (keep NAUSEA, DARKNESS, SLOWNESS).
+            if (eff == AdvancementEffect.BLINDNESS) continue;
             player.addEffect(new MobEffectInstance(
                     CoreBridge.toMobEffect(eff), 35, 0, false, false, true));
         }

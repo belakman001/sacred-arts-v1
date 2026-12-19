@@ -24,8 +24,8 @@ public class SacredArtsConfig {
                 .comment("Passive madra regen, as a fraction of max madra per second.")
                 .defineInRange("passiveRegenPerSecond", 0.03, 0.0, 1.0);
         INTERNAL_CYCLING_DRAIN_PCT = builder
-                .comment("Internal cycling madra drain, as a fraction of max madra per second (just above passiveRegenPerSecond so the core slowly empties).")
-                .defineInRange("internalCyclingDrainPerSecond", 0.04, 0.0, 2.0);
+                .comment("Internal cycling madra drain, as a fraction of max madra per second (5%/s vs 3%/s passive regen = -2%/s net, ~50s to empty).")
+                .defineInRange("internalCyclingDrainPerSecond", 0.05, 0.0, 2.0);
         CYCLING_REGEN_PCT = builder
                 .comment("External cycling base madra regen, as a fraction of max madra per second (multiplied by 1.75 in matching aura, 0.5 in mismatch).")
                 .defineInRange("cyclingRegenPerSecond", 0.20, 0.0, 2.0);

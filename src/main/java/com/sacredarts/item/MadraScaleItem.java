@@ -1,16 +1,11 @@
 package com.sacredarts.item;
 
 import com.sacredarts.adapter.CoreBridge;
-import com.sacredarts.adapter.ScaleAdapter;
 import com.sacredarts.core.model.MadraType;
 import com.sacredarts.core.rules.ScaleDrops;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -21,7 +16,7 @@ import java.util.List;
 
 /**
  * Physical compressed madra scale (LOW or HIGH grade), typed by {@link MadraType}.
- * Shift+right-click provides a minimal placeholder 100:1 exchange pending the villager economy.
+ * Scale exchange is villager-only (returns with Soul Smith / Refiner villagers).
  */
 public class MadraScaleItem extends Item {
     private static final String TAG_MADRA_TYPE = "MadraType";
@@ -85,33 +80,9 @@ public class MadraScaleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        ScaleDrops.Grade grade = getGrade(stack);
         MadraType type = getMadraType(stack);
         tooltip.add(Component.literal("Type: " + CoreBridge.madraTypeDisplayName(type)
                 + (type == MadraType.PURE ? " (universal for Jade Pill)" : ""))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal(grade == ScaleDrops.Grade.HIGH
-                        ? "Sneak + Right-Click: exchange 1 -> 100 Low-Grade (TBD placeholder)"
-                        : "Sneak + Right-Click: exchange 100 -> 1 High-Grade (TBD placeholder)")
-                .withStyle(ChatFormatting.DARK_GRAY));
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
-        }
-        // TBD (Kaleb to decide): placeholder shift+right-click 100:1 scale exchange pending villager economy.
-        if (!level.isClientSide && player instanceof ServerPlayer sp) {
-            ScaleDrops.Grade grade = getGrade(stack);
-            MadraType type = getMadraType(stack);
-            if (grade == ScaleDrops.Grade.HIGH) {
-                ScaleAdapter.exchangeHighToLow(sp, stack);
-            } else {
-                ScaleAdapter.exchangeLowToHigh(sp, type);
-            }
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

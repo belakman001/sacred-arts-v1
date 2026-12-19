@@ -399,10 +399,9 @@ public class AdvancementHandler {
 
     /**
      * Internal cycling: uses your own madra without drawing ambient aura (never
-     * triggers aura-mismatch damage). Drains madra just above passive regen
-     * (4.0%/s drain vs 3.0%/s regen = 1.0%/s net drain) so sessions stay long
-     * (~100s from full) but cannot be held indefinitely. Stops at 0 until
-     * passive regen restores 5% of max.
+     * triggers aura-mismatch damage). Drains madra above passive regen
+     * (5.0%/s drain vs 3.0%/s regen = 2.0%/s net drain, ~50s from full).
+     * Stops at 0 until passive regen restores 5% of max.
      * - Foundation: grows capacity up to +20.
      * - Copper+: grows capacity (+2% max/s up to stage cap).
      */

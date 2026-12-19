@@ -220,8 +220,7 @@ public class SacredFoxEntity extends PathfinderMob {
             if (IronToJadeAdapter.hasSession(player)) {
                 continue;
             }
-            Optional<String> blocked = IronToJade.contractBlockReason(
-                    CoreBridge.toCoreArtist(data), toSacredBeast(), null);
+            Optional<String> blocked = IronToJadeAdapter.contractBlockReason(data, toSacredBeast(), null);
             if (blocked.isPresent()) {
                 trialTicks.remove(player.getUUID());
                 IronToJadeAdapter.sendBlockMessageDebounced(player, blocked.get(), time);

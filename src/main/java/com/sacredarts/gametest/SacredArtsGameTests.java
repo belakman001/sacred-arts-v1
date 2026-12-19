@@ -275,7 +275,7 @@ public class SacredArtsGameTests {
         ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
                 .orElseThrow(() -> new AssertionError("missing capability"));
 
-        // Foundation internal cycling: 1s (20 ticks) drains ~1% net (4% drain - 3% regen), not 15%.
+        // Foundation internal cycling: 1s (20 ticks) drains ~2% net (5% drain - 3% regen), not 1% or 15%.
         cap.setStage(Stage.FOUNDATION);
         cap.setLevel(1);
         double fStartMax = cap.getMaxMadra();
@@ -285,11 +285,11 @@ public class SacredArtsGameTests {
             AdvancementHandler.tick(player, cap);
         }
         double fRatio = cap.getMadra() / fStartMax;
-        helper.assertTrue(fRatio > 0.97 && fRatio < 0.999,
-                "Foundation internal cycling should drain slowly (~1%/s net), ratio=" + fRatio);
+        helper.assertTrue(fRatio > 0.96 && fRatio < 0.985,
+                "Foundation internal cycling should drain ~2%/s net (5% - 3%), ratio=" + fRatio);
 
         // Copper level 10 internal cycling: survives 20s (400 ticks) Steelborn window while draining,
-        // then eventually empties and locks until 5% passive regen.
+        // then empties and locks around ~50s (well under 60s) until 5% passive regen.
         cap.setStage(Stage.COPPER);
         cap.setLevel(Stage.COPPER.getMaxLevel());
         cap.setBonusMaxMadra(0);
@@ -300,16 +300,20 @@ public class SacredArtsGameTests {
         for (int i = 0; i < AdvancementHandler.STEELBORN_TICKS; i++) {
             AdvancementHandler.tick(player, cap);
         }
-        helper.assertTrue(cap.getMadra() < cStartMax && cap.getMadra() > cStartMax * 0.5,
-                "20s internal cycling should slowly drain without emptying: madra=" + cap.getMadra());
+        helper.assertTrue(cap.getMadra() < cStartMax * 0.70 && cap.getMadra() > cStartMax * 0.35,
+                "20s internal cycling at -2%/s net should drain ~40% without emptying: madra=" + cap.getMadra());
         helper.assertTrue(cap.isInternalCycling(), "Should still be internal cycling after 20s");
 
-        for (int i = 0; i < 2500 && cap.isInternalCycling(); i++) {
+        int ticksToEmpty = AdvancementHandler.STEELBORN_TICKS;
+        for (int i = 0; i < 1200 && cap.isInternalCycling(); i++) {
             AdvancementHandler.tick(player, cap);
+            ticksToEmpty++;
         }
         helper.assertTrue(!cap.isCycling() && cap.isMadraEmptyLock() && cap.getMadra() == 0.0,
-                "Internal cycling should eventually empty core and lock: madra=" + cap.getMadra()
-                        + ", locked=" + cap.isMadraEmptyLock());
+                "Internal cycling should empty core and lock: madra=" + cap.getMadra()
+                        + ", locked=" + cap.isMadraEmptyLock() + ", ticks=" + ticksToEmpty);
+        helper.assertTrue(ticksToEmpty <= 1200,
+                "Internal cycling at -2%/s net should empty within ~50s (<=1200 ticks), took " + ticksToEmpty);
 
         // Passive regen restores >= 5% within 40 ticks (2s at 3%/s) and clears empty lock.
         for (int i = 0; i < 40; i++) {
@@ -348,9 +352,10 @@ public class SacredArtsGameTests {
         }
         helper.assertTrue(player.hasEffect(MobEffects.CONFUSION)
                         && player.hasEffect(MobEffects.DARKNESS)
-                        && player.hasEffect(MobEffects.BLINDNESS)
                         && player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
-                "Spiral effects must be active during pill cycling");
+                "Spiral effects (nausea, darkness, slowness) must be active during pill cycling");
+        helper.assertTrue(!player.hasEffect(MobEffects.BLINDNESS),
+                "BLINDNESS must NOT be applied during the softened Iron -> Jade spiral");
 
         // Finish 20s cycle (400 ticks total; tick a bit extra for margin).
         for (int i = 0; i < 380 && cap.getStage() == Stage.IRON; i++) {
@@ -677,6 +682,40 @@ public class SacredArtsGameTests {
         player.setPos(start.x + 1.5, start.y, start.z);
         AdvancementHandler.tick(player, cap);
         helper.assertTrue(cap.isExternalCycling(), "Moving must NOT stop external cycling");
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testBasicBodyContractAdvancesCappedAtTruegold(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "BasicContractTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        cap.setStage(Stage.IRON);
+        cap.setLevel(12);
+        cap.setIronBody(IronBody.BASIC);
+        cap.choosePath(Path.WHITE_FOX);
+        cap.setMadra(cap.getMaxMadra());
+
+        SacredBeast dreamJade = new SacredBeast("White Fox", Aura.DREAM, com.sacredarts.core.model.Stage.JADE);
+        helper.assertTrue(IronToJadeAdapter.contractBlockReason(cap, dreamJade, null).isEmpty(),
+                "Basic-body Iron artist must NOT be blocked by contractBlockReason");
+        helper.assertTrue(IronToJadeAdapter.tryBeginContract(player, cap, dreamJade, null, null),
+                "Basic-body Iron artist must be able to begin a Jade+ beast contract");
+
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 420 && cap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.JADE, "Basic-body contract should advance to Jade");
+        helper.assertTrue(cap.getLevel() == 12, "Basic-body contract must preserve level");
+        helper.assertTrue(cap.getIronBody() == IronBody.BASIC, "Basic Iron Body must remain Basic");
+        helper.assertTrue(cap.hasBeastContract(), "Active beast contract must be recorded");
+        helper.assertTrue(com.sacredarts.core.model.IronBody.BASIC.capsAtTruegold(),
+                "Basic Iron Body must still have capsAtTruegold() == true");
 
         helper.succeed();
     }
