@@ -69,7 +69,7 @@ public final class CoreBridge {
         if (!data.hasPath()) return null;
         String id = data.getCorePathId();
         if (id == null || id.isEmpty()) return null;
-        return PathRegistry.byId(id).orElse(null);
+        return PathRegistry.byId(id);
     }
 
     public static MadraType getArtistMadraType(ISacredArtist data) {

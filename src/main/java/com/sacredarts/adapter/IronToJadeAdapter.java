@@ -10,6 +10,8 @@ import com.sacredarts.data.ISacredArtist;
 import com.sacredarts.entity.SacredFoxEntity;
 import com.sacredarts.item.RemnantCoreHelper;
 import com.sacredarts.network.ModNetwork;
+import com.sacredarts.network.OpenContractPathPacket;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -26,7 +28,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -138,6 +142,33 @@ public final class IronToJadeAdapter {
         Artist snapshot = CoreBridge.toCoreArtist(data);
         Optional<String> blocked = IronToJade.contractBlockReason(snapshot, beast, chosenPath);
         if (blocked.isPresent()) {
+            // When a pathless Iron artist (non-Basic, no active contract) meets a Jade+ beast
+            // whose aura matches multiple Paths, open the Path selection screen instead of only blocking.
+            if (chosenPath == null && !snapshot.hasPath() && !beast.isPure()
+                    && snapshot.getStage() == com.sacredarts.core.model.Stage.IRON
+                    && IronToJade.purgeGateReason(snapshot).isEmpty()
+                    && !snapshot.hasActiveContract()
+                    && com.sacredarts.core.rules.BeastStages.canAdvancePlayer(beast.getStage())) {
+                List<Path> candidates = IronToJade.candidatePathsForBeast(beast);
+                if (candidates.size() > 1) {
+                    long now = player.level().getGameTime();
+                    long last = LAST_BLOCK_MSG_TICK.getOrDefault(player.getUUID(), -100L);
+                    if (now - last >= 40) {
+                        LAST_BLOCK_MSG_TICK.put(player.getUUID(), now);
+                        List<String> ids = new ArrayList<>(candidates.size());
+                        List<String> names = new ArrayList<>(candidates.size());
+                        for (Path p : candidates) {
+                            ids.add(p.getId());
+                            names.add(p.getName());
+                        }
+                        String auraId = beast.getAura() == null ? "pure" : beast.getAura().getId();
+                        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                                new OpenContractPathPacket(beast.getSpecies(), auraId,
+                                        beast.getStage().getId(), beastUuid, ids, names));
+                    }
+                    return false;
+                }
+            }
             sendBlockMessageDebounced(player, blocked.get(), player.level().getGameTime());
             return false;
         }

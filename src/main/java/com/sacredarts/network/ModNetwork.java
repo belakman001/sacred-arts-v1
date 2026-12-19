@@ -62,6 +62,18 @@ public class ModNetwork {
                 IronBodyActivePacket::encode,
                 IronBodyActivePacket::new,
                 IronBodyActivePacket::handle);
+        CHANNEL.registerMessage(id++, CompressPacket.class,
+                CompressPacket::encode,
+                CompressPacket::new,
+                CompressPacket::handle);
+        CHANNEL.registerMessage(id++, OpenContractPathPacket.class,
+                OpenContractPathPacket::encode,
+                OpenContractPathPacket::new,
+                OpenContractPathPacket::handle);
+        CHANNEL.registerMessage(id++, SelectContractPathPacket.class,
+                SelectContractPathPacket::encode,
+                SelectContractPathPacket::new,
+                SelectContractPathPacket::handle);
     }
 
     /** Push the player's full sacred artist state to their client. */

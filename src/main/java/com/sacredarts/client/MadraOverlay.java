@@ -1,6 +1,8 @@
 package com.sacredarts.client;
 
 import com.sacredarts.advancement.Stage;
+import com.sacredarts.core.model.PathRegistry;
+import com.sacredarts.data.IronBody;
 import com.sacredarts.path.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -44,6 +46,9 @@ public class MadraOverlay {
         int shellColor = colors[2];
 
         boolean atFoundationMax = stage == Stage.FOUNDATION && ClientData.level >= ClientData.stageMaxLevel;
+        boolean atIronCondenseReady = stage == Stage.IRON
+                && ClientData.level >= ClientData.stageMaxLevel
+                && !IronBody.BASIC.getId().equals(ClientData.ironBodyId);
         boolean wispy = stage == Stage.FOUNDATION && ClientData.ritualProgress < 0.7f;
 
         // Wispy outer halo at Foundation (fades as the core condenses).
@@ -92,6 +97,10 @@ public class MadraOverlay {
             int pulse = ((time / 6) % 2 == 0) ? 0xFF38BDF8 : 0xFF60A5FA;
             drawCircleOutline(g, cx, cy, baseRadius + 1, pulse);
             drawCircleOutline(g, cx, cy, baseRadius, 0xCC93C5FD);
+        } else if (atIronCondenseReady) {
+            int pulse = ((time / 6) % 2 == 0) ? 0xFF22C55E : 0xFF4ADE80;
+            drawCircleOutline(g, cx, cy, baseRadius + 1, pulse);
+            drawCircleOutline(g, cx, cy, baseRadius, 0xCC86EFAC);
         } else if (stage == Stage.FOUNDATION) {
             drawCircleOutline(g, cx, cy, baseRadius, 0x66CBD5E1);
         } else if (stage == Stage.COPPER) {
@@ -101,11 +110,19 @@ public class MadraOverlay {
             drawCircleOutline(g, cx, cy, baseRadius, shellColor);
         }
 
+        // Spiraling core hint once Jade is reached.
+        if (ClientData.spiralingCore) {
+            for (int i = 0; i < 3; i++) {
+                double ang = time * 0.14 + i * (Math.PI * 2.0 / 3.0);
+                int sx = cx + (int) Math.round(Math.cos(ang) * (innerR - 2));
+                int sy = cy + (int) Math.round(Math.sin(ang) * (innerR - 2));
+                g.fill(sx, sy, sx + 1, sy + 1, 0xCCECFDF5);
+            }
+        }
+
         // Stage & Path label above the orb (no madra numbers).
         String stageName = stage.getDisplayName().getString();
-        String pathName = ClientData.hasPath
-                ? Path.byId(ClientData.pathId).getDisplayName().getString()
-                : "Pure";
+        String pathName = displayPathName();
         String topLabel = stageName;
         int labelY = cy - baseRadius - 22;
         g.drawCenteredString(mc.font, topLabel, cx, labelY, 0xE2E8F0);
@@ -120,6 +137,27 @@ public class MadraOverlay {
             float aPct = (float) Math.min(1.0, ClientData.aura / 100.0);
             g.fill(bx, by, bx + (int) (barW * aPct), by + 2, 0xFFF59E0B);
         }
+
+        // Progress bar during Iron -> Jade spiral or self-compression past empty.
+        float activeProgress = ClientData.ironToJadeProgress > 0
+                ? ClientData.ironToJadeProgress : ClientData.compressProgress;
+        if (activeProgress > 0) {
+            int barW = 48;
+            int bx = cx - barW / 2;
+            int by = cy + baseRadius + 12;
+            int barColor = ClientData.ironToJadeProgress > 0 ? 0xFF4ADE80 : 0xFF38BDF8;
+            g.fill(bx - 1, by - 1, bx + barW + 1, by + 3, 0xFF0B0B18);
+            g.fill(bx, by, bx + (int) (barW * Mth.clamp(activeProgress, 0f, 1f)), by + 2, barColor);
+        }
+    }
+
+    private static String displayPathName() {
+        if (!ClientData.hasPath) return "Pure";
+        if (ClientData.corePathId != null && !ClientData.corePathId.isEmpty()) {
+            com.sacredarts.core.model.Path cp = PathRegistry.byId(ClientData.corePathId);
+            if (cp != null) return cp.getName().replace("Path of the ", "").replace("Path of ", "");
+        }
+        return Path.byId(ClientData.pathId).getDisplayName().getString();
     }
 
     private static int[] liquidColors() {

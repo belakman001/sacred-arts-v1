@@ -54,7 +54,8 @@ public class SelectContractPathPacket {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player == null) return;
-            Path chosen = PathRegistry.byId(msg.chosenPathId).orElse(null);
+            Path chosen = PathRegistry.byId(msg.chosenPathId);
+            if (chosen == null) return;
             SacredBeast beast = new SacredBeast(
                     msg.beastSpecies,
                     "pure".equals(msg.auraId) ? null : CoreBridge.toCoreAura(AuraType.byId(msg.auraId)),

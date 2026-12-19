@@ -8,6 +8,7 @@ import com.sacredarts.data.ISacredArtist;
 import com.sacredarts.entity.ModEntities;
 import com.sacredarts.item.GuideBook;
 import com.sacredarts.network.CastTechniquePacket;
+import com.sacredarts.network.CompressPacket;
 import com.sacredarts.network.CyclePacket;
 import com.sacredarts.network.IronBodyActivePacket;
 import com.sacredarts.network.ModNetwork;
@@ -67,6 +68,7 @@ public class ClientEvents {
     @Mod.EventBusSubscriber(modid = SacredArts.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static class ForgeBus {
         private static ISacredArtist.CycleMode lastCycleMode = ISacredArtist.CycleMode.NONE;
+        private static boolean lastCompressHeld = false;
         private static int lastScannedId = -1;
         private static long lastScanTick = -100;
 
@@ -77,6 +79,13 @@ public class ClientEvents {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             ClientPacketHandler.openGuideBookScreen();
+        }
+
+        private static boolean isPlayerMoving(Minecraft mc) {
+            if (mc.player == null || mc.player.input == null) return false;
+            return mc.player.input.forwardImpulse != 0f
+                    || mc.player.input.leftImpulse != 0f
+                    || mc.player.input.jumping;
         }
 
         @SubscribeEvent
@@ -114,7 +123,7 @@ public class ClientEvents {
 
             ISacredArtist.CycleMode mode = ISacredArtist.CycleMode.NONE;
             if (mc.screen == null) {
-                if (KeyBindings.CYCLE_INTERNAL.isDown()) {
+                if (KeyBindings.CYCLE_INTERNAL.isDown() && !isPlayerMoving(mc)) {
                     mode = ISacredArtist.CycleMode.INTERNAL;
                 } else if (KeyBindings.CYCLE_EXTERNAL.isDown()) {
                     mode = ISacredArtist.CycleMode.EXTERNAL;
@@ -123,6 +132,11 @@ public class ClientEvents {
             if (mode != lastCycleMode) {
                 lastCycleMode = mode;
                 ModNetwork.CHANNEL.sendToServer(new CyclePacket(mode));
+            }
+            boolean compressHeld = mc.screen == null && KeyBindings.COMPRESS.isDown();
+            if (compressHeld != lastCompressHeld) {
+                lastCompressHeld = compressHeld;
+                ModNetwork.CHANNEL.sendToServer(new CompressPacket(compressHeld));
             }
             if (!ClientData.enrolled) return;
             long time = mc.level.getGameTime();

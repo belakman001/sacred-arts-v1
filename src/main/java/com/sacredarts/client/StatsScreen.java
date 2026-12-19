@@ -93,6 +93,9 @@ public class StatsScreen extends Screen {
         }
         y = line(g, x, y, label("stats.sacredarts.goldsign") + ": "
                 + label(ClientData.goldsign ? "stats.sacredarts.yes" : "stats.sacredarts.no"));
+        if (ClientData.hasContract) {
+            y = line(g, x, y, "Contract: " + ClientData.contractBeastSpecies);
+        }
         if (stage.atLeast(Stage.COPPER)) {
             y = line(g, x, y, label("stats.sacredarts.copper_sight") + ": "
                     + label(ClientData.copperSightEnabled ? "stats.sacredarts.yes" : "stats.sacredarts.no")
@@ -130,7 +133,7 @@ public class StatsScreen extends Screen {
                         + ", Iron " + ClientData.mountainrootMined + "/15]";
             }
             case IRON -> {
-                String base = label("advancement.sacredarts.iron.hint") + " (" + ClientData.mastery + "/25)";
+                String base = label("advancement.sacredarts.iron.hint");
                 if (body == IronBody.BASIC) {
                     yield base + " — " + label("advancement.sacredarts.iron.purge_hint");
                 }

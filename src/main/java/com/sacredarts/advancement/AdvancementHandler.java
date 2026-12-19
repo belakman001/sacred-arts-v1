@@ -1,5 +1,7 @@
 package com.sacredarts.advancement;
 
+import com.sacredarts.adapter.IronToJadeAdapter;
+import com.sacredarts.adapter.ScaleAdapter;
 import com.sacredarts.aura.AuraHelper;
 import com.sacredarts.aura.AuraType;
 import com.sacredarts.config.SacredArtsConfig;
@@ -48,7 +50,6 @@ import java.util.UUID;
 
 /** Per-tick sacred arts logic: cycling, aura matching, rituals, Iron Bodies, senses, stage-ups. */
 public class AdvancementHandler {
-    private static final int IRON_MASTERY = 25;
     private static final int JADE_MASTERY = 50;
     private static final double JADE_CYCLED = 5000;
     private static final int LOWGOLD_MASTERY = 100;
@@ -72,17 +73,50 @@ public class AdvancementHandler {
 
     private static final Map<UUID, Map<Integer, Long>> NEAR_ARROWS = new HashMap<>();
     private static final Map<UUID, Set<Integer>> COUNTED_ARROWS = new HashMap<>();
+    private static final Map<UUID, Vec3> LAST_INTERNAL_POS = new HashMap<>();
 
     public static void tick(ServerPlayer player, ISacredArtist data) {
         long time = player.level().getGameTime();
         double max = data.getMaxMadra();
         Stage stage = data.getStage();
 
-        // 1. Condense / Purge rituals (Sneak + Cycle at 100% madra).
-        boolean inRitual = handleRituals(player, data, time, max, stage);
+        // 0. Self-compression (holds core drain + 10s past empty).
+        boolean inCompress = ScaleAdapter.tick(player, data, time);
 
-        // 2. Normal cycling / passive regen (when not inside a condense ritual).
-        if (!inRitual) {
+        // 0b. Internal cycling requires holding still (moving stops the cycle; external cycling unchanged).
+        if (!inCompress) {
+            if (data.isInternalCycling()) {
+                Vec3 last = LAST_INTERNAL_POS.get(player.getUUID());
+                Vec3 now = player.position();
+                if (last != null) {
+                    double dx = now.x - last.x;
+                    double dz = now.z - last.z;
+                    if (dx * dx + dz * dz > 0.0001) {
+                        data.setCycling(false);
+                        data.setRitualProgress(0f);
+                        LAST_INTERNAL_POS.remove(player.getUUID());
+                        player.displayClientMessage(
+                                Component.literal("Internal cycling stopped — hold still while cycling."), true);
+                        ModNetwork.syncPlayer(player);
+                    } else {
+                        LAST_INTERNAL_POS.put(player.getUUID(), now);
+                    }
+                } else {
+                    LAST_INTERNAL_POS.put(player.getUUID(), now);
+                }
+            } else {
+                LAST_INTERNAL_POS.remove(player.getUUID());
+            }
+        }
+
+        // 1. Iron -> Jade active session (Condense, Jade Pill, Beast Contract).
+        boolean inIronToJade = !inCompress && IronToJadeAdapter.tick(player, data, time);
+
+        // 2. Condense / Purge rituals (Sneak + Cycle at 100% madra).
+        boolean inRitual = !inCompress && !inIronToJade && handleRituals(player, data, time, max, stage);
+
+        // 3. Normal cycling / passive regen (when not inside self-compression or a condense ritual).
+        if (!inCompress && !inRitual) {
             if (data.isInternalCycling()) {
                 tickInternalCycling(player, data, time, max, stage);
             } else if (data.isExternalCycling()) {
@@ -209,9 +243,18 @@ public class AdvancementHandler {
                 && !standingOnMagma
                 && !data.isBloodforgedReady();
         boolean purgeReady = stage == Stage.IRON && data.getIronBody() == IronBody.BASIC;
+        boolean condenseJadeReady = stage == Stage.IRON
+                && data.getLevel() >= Stage.IRON.getMaxLevel()
+                && data.getIronBody() != IronBody.BASIC;
+
+        boolean holdingRitualKeys = data.isInternalCycling() && player.isShiftKeyDown();
+
+        if (condenseJadeReady && holdingRitualKeys) {
+            IronToJadeAdapter.tryBeginCondense(player, data);
+            return false; // let normal internal cycling continue during the 20s spiral
+        }
 
         boolean eligible = copperReady || basicIronReady || purgeReady;
-        boolean holdingRitualKeys = data.isInternalCycling() && player.isShiftKeyDown();
 
         if (!eligible || !holdingRitualKeys) {
             if (data.getRitualProgress() > 0) {
@@ -821,7 +864,7 @@ public class AdvancementHandler {
             return; // Basic Iron Body caps at Truegold
         }
         boolean up = switch (stage) {
-            case IRON -> data.getMastery() >= IRON_MASTERY;
+            // Iron -> Jade is driven strictly by IronToJadeAdapter (Condense, Pill, or Beast Contract).
             case JADE -> data.getMastery() >= JADE_MASTERY
                     && data.getCycledTotal() >= JADE_CYCLED
                     && data.hasPath();

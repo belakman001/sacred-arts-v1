@@ -1,6 +1,7 @@
 package com.sacredarts;
 
 import com.mojang.logging.LogUtils;
+import com.sacredarts.adapter.IronToJadeAdapter;
 import com.sacredarts.advancement.AdvancementHandler;
 import com.sacredarts.advancement.Stage;
 import com.sacredarts.aura.AuraHelper;
@@ -14,6 +15,7 @@ import com.sacredarts.entity.RemnantEntity;
 import com.sacredarts.entity.SacredFoxEntity;
 import com.sacredarts.entity.SandviperEntity;
 import com.sacredarts.item.GuideBook;
+import com.sacredarts.item.JadePillRecipe;
 import com.sacredarts.item.ModItems;
 import com.sacredarts.network.ModNetwork;
 import com.sacredarts.worldgen.ShrineBookshelfProcessor;
@@ -32,6 +34,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -72,6 +75,10 @@ public class SacredArts {
     public static final DeferredRegister<Item> ITEMS = ModItems.ITEMS;
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MODID);
+    public static final RegistryObject<RecipeSerializer<JadePillRecipe>> JADE_PILL_RECIPE =
+            RECIPE_SERIALIZERS.register("jade_pill", () -> JadePillRecipe.SERIALIZER);
 
     public static final RegistryObject<CreativeModeTab> SACRED_ARTS_TAB =
             CREATIVE_MODE_TABS.register("sacred_arts", () -> CreativeModeTab.builder()
@@ -87,6 +94,8 @@ public class SacredArts {
                         output.accept(ModItems.REMNANT_CORE_BLUE.get());
                         output.accept(ModItems.REMNANT_CORE_LIGHT_GREEN.get());
                         output.accept(ModItems.MADRA_PILL.get());
+                        output.accept(ModItems.JADE_PILL.get());
+                        output.accept(ModItems.MADRA_SCALE.get());
                         output.accept(ModItems.AURA_VIAL.get());
                         output.accept(ModItems.FILLED_AURA_VIAL.get());
                         output.accept(ModItems.BLOOD_VIAL.get());
@@ -104,6 +113,7 @@ public class SacredArts {
         ModEntities.TYPES.register(modEventBus);
         ShrineBookshelfProcessor.TYPES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
 
         ModNetwork.register();
         context.registerConfig(ModConfig.Type.COMMON, SacredArtsConfig.SPEC);
@@ -210,6 +220,9 @@ public class SacredArts {
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
+        if (dead instanceof SacredFoxEntity fox && dead.level() instanceof ServerLevel serverLevel) {
+            IronToJadeAdapter.handleFoxDeath(serverLevel.getServer(), fox);
+        }
         if (dead instanceof Enemy
                 && dead.level() instanceof ServerLevel serverLevel
                 && dead.getRandom().nextFloat() < 0.4f) {

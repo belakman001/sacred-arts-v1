@@ -2,15 +2,27 @@ package com.sacredarts.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sacredarts.SacredArts;
+import com.sacredarts.adapter.IronToJadeAdapter;
+import com.sacredarts.adapter.ScaleAdapter;
 import com.sacredarts.advancement.AdvancementHandler;
 import com.sacredarts.advancement.Stage;
+import com.sacredarts.core.model.Aura;
+import com.sacredarts.core.model.MadraType;
+import com.sacredarts.core.model.PathRegistry;
+import com.sacredarts.core.model.SacredBeast;
+import com.sacredarts.core.rules.ScaleDrops;
 import com.sacredarts.data.ISacredArtist;
 import com.sacredarts.data.IronBody;
 import com.sacredarts.data.ModCapabilities;
 import com.sacredarts.data.SacredArtistProvider;
 import com.sacredarts.data.StatStackHandler;
+import com.sacredarts.item.MadraScaleItem;
+import com.sacredarts.item.ModItems;
 import com.sacredarts.path.Path;
 import com.sacredarts.technique.TechniqueHandler;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -306,6 +318,365 @@ public class SacredArtsGameTests {
         helper.assertTrue(!cap.isMadraEmptyLock() && cap.getMadra() >= cap.getMaxMadra() * 0.05,
                 "Passive regen should restore 5% and unlock core: madra=" + cap.getMadra()
                         + ", locked=" + cap.isMadraEmptyLock());
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testJadePillSuccessBelowLevel20(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "PillSuccessTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        cap.setStage(Stage.IRON);
+        cap.setLevel(5);
+        cap.setIronBody(IronBody.PERFECT);
+        cap.setHasPath(true);
+        cap.setPath(Path.BLACK_FLAME);
+        cap.setMadra(cap.getMaxMadra());
+
+        ItemStack pill = new ItemStack(ModItems.JADE_PILL.get(), 1);
+        boolean started = IronToJadeAdapter.tryTakePill(player, cap, pill);
+        helper.assertTrue(started && pill.isEmpty(), "Jade Pill should start session and consume pill");
+
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        // Mid-cycle check: spiral effects active.
+        for (int i = 0; i < 40; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(player.hasEffect(MobEffects.CONFUSION)
+                        && player.hasEffect(MobEffects.DARKNESS)
+                        && player.hasEffect(MobEffects.BLINDNESS)
+                        && player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "Spiral effects must be active during pill cycling");
+
+        // Finish 20s cycle (400 ticks total; tick a bit extra for margin).
+        for (int i = 0; i < 380 && cap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.JADE, "Pill should advance Iron -> Jade, got " + cap.getStage());
+        helper.assertTrue(cap.getLevel() == 5, "Pill must not change level, got " + cap.getLevel());
+        helper.assertTrue(cap.getStage().getMaxMadra() == 80.0,
+                "Jade base pool cap must be 80, got " + cap.getStage().getMaxMadra());
+        helper.assertTrue(cap.getStage().getMaxLevel() == 25,
+                "Jade level cap must be 25, got " + cap.getStage().getMaxLevel());
+        helper.assertTrue(cap.hasJadeSight() && cap.isSpiralingCore(), "Jade Sight and spiraling core expected");
+        helper.assertTrue(!player.hasEffect(MobEffects.CONFUSION) && !player.hasEffect(MobEffects.BLINDNESS),
+                "Spiral effects should clear on completion");
+        MobEffectInstance nv = player.getEffect(MobEffects.NIGHT_VISION);
+        helper.assertTrue(nv != null && nv.getDuration() >= 2300,
+                "Night vision 120s expected on completion, got " + (nv == null ? "null" : nv.getDuration()));
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testJadePillExpiry(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "PillExpiryTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        cap.setStage(Stage.IRON);
+        cap.setLevel(10);
+        cap.setIronBody(IronBody.PERFECT);
+        cap.setMadra(cap.getMaxMadra());
+
+        ItemStack pill = new ItemStack(ModItems.JADE_PILL.get(), 1);
+        boolean started = IronToJadeAdapter.tryTakePill(player, cap, pill);
+        helper.assertTrue(started && pill.isEmpty(), "Jade Pill should start and be consumed");
+
+        // Do not cycle — let 1-minute window expire (61s = 1220 ticks).
+        cap.setCycleMode(ISacredArtist.CycleMode.NONE);
+        for (int i = 0; i < 1220; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.IRON, "Expired pill must leave artist at Iron");
+        helper.assertTrue(cap.getLevel() == 10, "Expired pill must not change level");
+        helper.assertTrue(!IronToJadeAdapter.hasSession(player), "Expired session must be cleared");
+        helper.assertTrue(pill.isEmpty(), "Consumed pill must stay consumed after expiry");
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testBasicBodyPillAdvancesCappedAtTruegold(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "BasicPillTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        cap.setStage(Stage.IRON);
+        cap.setLevel(8);
+        cap.setIronBody(IronBody.BASIC);
+        cap.setMadra(cap.getMaxMadra());
+
+        ItemStack pill = new ItemStack(ModItems.JADE_PILL.get(), 1);
+        boolean started = IronToJadeAdapter.tryTakePill(player, cap, pill);
+        helper.assertTrue(started && pill.isEmpty(), "Basic-body artist must NOT be blocked from taking Jade Pill");
+
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 420 && cap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.JADE, "Basic-body pill should advance to Jade");
+        helper.assertTrue(cap.getIronBody() == IronBody.BASIC, "Basic Iron Body must remain Basic");
+        helper.assertTrue(cap.getLevel() == 8, "Level must not change");
+        helper.assertTrue(com.sacredarts.core.model.IronBody.BASIC.capsAtTruegold(),
+                "Basic Iron Body must still have capsAtTruegold() == true");
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testCondenseSuccessAndBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "CondenseTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        // Blocked below level 20.
+        cap.setStage(Stage.IRON);
+        cap.setLevel(15);
+        cap.setIronBody(IronBody.PERFECT);
+        cap.setMadra(cap.getMaxMadra());
+        helper.assertTrue(!IronToJadeAdapter.tryBeginCondense(player, cap),
+                "Condense must be blocked below level 20");
+
+        // Blocked when madra is not full.
+        cap.setLevel(20);
+        cap.setMadra(cap.getMaxMadra() * 0.5);
+        helper.assertTrue(!IronToJadeAdapter.tryBeginCondense(player, cap),
+                "Condense must be blocked when madra is not full");
+
+        // Blocked when Basic Iron Body (Purge gate).
+        cap.setIronBody(IronBody.BASIC);
+        cap.setMadra(cap.getMaxMadra());
+        helper.assertTrue(!IronToJadeAdapter.tryBeginCondense(player, cap),
+                "Condense must be blocked for Basic Iron Body (Purge gate)");
+
+        // Mastery alone must NOT auto-advance Iron -> Jade.
+        cap.setMastery(100);
+        for (int i = 0; i < 40; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.IRON, "Iron mastery must not auto-advance to Jade");
+
+        // Condense succeeds via Sneak + Internal Cycle in AdvancementHandler.tick.
+        cap.setIronBody(IronBody.PERFECT);
+        cap.setMadra(cap.getMaxMadra());
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        player.setShiftKeyDown(true);
+        for (int i = 0; i < 420 && cap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(cap.getStage() == Stage.JADE, "Condense should advance Iron lv 20 -> Jade");
+        helper.assertTrue(cap.getLevel() == 20, "Condense must keep level at 20");
+        helper.assertTrue(cap.hasJadeSight() && cap.isSpiralingCore(), "Condense should grant Jade Sight");
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testContractAuraMatchMismatchAndPathlessChoice(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+
+        SacredBeast dreamJade = new SacredBeast("White Fox", Aura.DREAM, com.sacredarts.core.model.Stage.JADE);
+        SacredBeast waterJade = new SacredBeast("River Drake", Aura.WATER, com.sacredarts.core.model.Stage.JADE);
+        SacredBeast pureJade = new SacredBeast("Sylvan River Seed", null, com.sacredarts.core.model.Stage.JADE);
+
+        // 1. Mismatched aura blocked.
+        ServerPlayer mismatch = createTestPlayer(server, level, "ContractMismatch");
+        ISacredArtist mCap = mismatch.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+        mCap.setStage(Stage.IRON);
+        mCap.setLevel(12);
+        mCap.setIronBody(IronBody.PERFECT);
+        mCap.choosePath(Path.BLACK_FLAME);
+        helper.assertTrue(!IronToJadeAdapter.tryBeginContract(mismatch, mCap, dreamJade, null, null),
+                "Black Flame artist must be blocked from bonding a Dream beast");
+
+        // 2. Matching aura advances + persists across death + beast death keeps Jade and drops Remnant Core.
+        ServerPlayer matcher = createTestPlayer(server, level, "ContractMatch");
+        matcher.setPos(helper.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2)).getCenter());
+        ISacredArtist aCap = matcher.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+        aCap.setStage(Stage.IRON);
+        aCap.setLevel(14);
+        aCap.setIronBody(IronBody.PERFECT);
+        aCap.choosePath(Path.WHITE_FOX);
+        aCap.setMadra(aCap.getMaxMadra());
+        helper.assertTrue(IronToJadeAdapter.tryBeginContract(matcher, aCap, dreamJade, null, null),
+                "White Fox artist should be able to bond a Jade Dream beast");
+        aCap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 420 && aCap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(matcher, aCap);
+        }
+        helper.assertTrue(aCap.getStage() == Stage.JADE && aCap.getLevel() == 14 && aCap.hasBeastContract(),
+                "Contract should advance to Jade, preserve level, and record active contract");
+
+        // Verify contract + Jade Sight persist across death clone.
+        ServerPlayer respawned = createTestPlayer(server, level, "ContractRespawn");
+        matcher.invalidateCaps();
+        MinecraftForge.EVENT_BUS.post(new PlayerEvent.Clone(respawned, matcher, true));
+        ISacredArtist rCap = respawned.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+        helper.assertTrue(rCap.getStage() == Stage.JADE && rCap.getLevel() == 14
+                        && rCap.hasBeastContract() && "White Fox".equals(rCap.getContractBeastSpecies())
+                        && rCap.hasJadeSight() && rCap.isSpiralingCore(),
+                "Contract, stage, level, and Jade Sight must persist across death");
+
+        // Bonded beast death keeps Jade, ends contract, drops Remnant Core.
+        var dropPos = helper.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2)).getCenter();
+        IronToJadeAdapter.handleBondedBeastDeath(respawned, rCap, level, dropPos,
+                Stage.JADE, MadraType.WHITE_FOX, "White Fox");
+        helper.assertTrue(rCap.getStage() == Stage.JADE && !rCap.hasBeastContract(),
+                "Beast death must keep Jade and end contract");
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(dropPos, dropPos).inflate(3.0));
+        helper.assertTrue(!drops.isEmpty(), "Bonded beast death should drop a Remnant Core");
+
+        // 3. Pathless artist + shared-aura Water beast requires explicit choice and lands on chosen Path.
+        ServerPlayer pathless = createTestPlayer(server, level, "ContractPathless");
+        ISacredArtist pCap = pathless.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+        pCap.setStage(Stage.IRON);
+        pCap.setLevel(11);
+        pCap.setIronBody(IronBody.PERFECT);
+        pCap.setHasPath(false);
+        pCap.setMadra(pCap.getMaxMadra());
+        helper.assertTrue(!IronToJadeAdapter.tryBeginContract(pathless, pCap, waterJade, null, null),
+                "Pathless Water contract without explicit choice must not start session immediately");
+        com.sacredarts.core.model.Path frozenBlade = PathRegistry.byId("frozen-blade");
+        helper.assertTrue(IronToJadeAdapter.tryBeginContract(pathless, pCap, waterJade, frozenBlade, null),
+                "Pathless Water contract with explicit Frozen Blade choice should start");
+        pCap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 420 && pCap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(pathless, pCap);
+        }
+        helper.assertTrue(pCap.getStage() == Stage.JADE && "frozen-blade".equals(pCap.getCorePathId()),
+                "Pathless shared-aura choice must land on chosen Path, got " + pCap.getCorePathId());
+
+        // 4. Pathless artist + Sylvan River Seed stays pure.
+        ServerPlayer purePlayer = createTestPlayer(server, level, "ContractPure");
+        ISacredArtist pureCap = purePlayer.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+        pureCap.setStage(Stage.IRON);
+        pureCap.setLevel(10);
+        pureCap.setIronBody(IronBody.PERFECT);
+        pureCap.setHasPath(false);
+        pureCap.setMadra(pureCap.getMaxMadra());
+        helper.assertTrue(IronToJadeAdapter.tryBeginContract(purePlayer, pureCap, pureJade, null, null),
+                "Pathless artist should be able to bond a Sylvan River Seed");
+        pureCap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        for (int i = 0; i < 420 && pureCap.getStage() == Stage.IRON; i++) {
+            AdvancementHandler.tick(purePlayer, pureCap);
+        }
+        helper.assertTrue(pureCap.getStage() == Stage.JADE && !pureCap.hasPath(),
+                "Sylvan River Seed contract should reach Jade while staying pathless pure");
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testSelfCompressionAndScaleExchange(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "CompressTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        // Blocked below Iron level 10.
+        cap.setStage(Stage.IRON);
+        cap.setLevel(9);
+        cap.setMadra(cap.getMaxMadra());
+        ScaleAdapter.setCompressing(player, cap, true);
+        helper.assertTrue(!ScaleAdapter.isCompressing(player), "Self-compression must be blocked below level 10");
+
+        // Succeeds at Iron level 10 with >= 50 madra: cycle to empty + 200 ticks past empty.
+        cap.setLevel(10);
+        cap.setMadra(60.0);
+        ScaleAdapter.setCompressing(player, cap, true);
+        helper.assertTrue(ScaleAdapter.isCompressing(player), "Self-compression should start at Iron lv 10 with 60 madra");
+        for (int i = 0; i < 2600 && ScaleAdapter.isCompressing(player); i++) {
+            AdvancementHandler.tick(player, cap);
+        }
+        helper.assertTrue(!ScaleAdapter.isCompressing(player) && cap.getMadra() == 0.0 && cap.isMadraEmptyLock(),
+                "Self-compression should complete, empty core, and set empty lock");
+
+        int lowCount = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.getItem() instanceof MadraScaleItem && MadraScaleItem.getGrade(s) == ScaleDrops.Grade.LOW) {
+                lowCount += s.getCount();
+            }
+        }
+        helper.assertTrue(lowCount == 1, "60 madra at Iron (cost 50) should yield 1 LOW-grade scale, got " + lowCount);
+
+        // 100:1 exchange round-trip.
+        ItemStack high = MadraScaleItem.create(MadraType.PURE, ScaleDrops.Grade.HIGH, 1);
+        ScaleAdapter.exchangeHighToLow(player, high);
+        int pureLow = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.getItem() instanceof MadraScaleItem && MadraScaleItem.getGrade(s) == ScaleDrops.Grade.LOW
+                    && MadraScaleItem.getMadraType(s) == MadraType.PURE) {
+                pureLow += s.getCount();
+            }
+        }
+        helper.assertTrue(pureLow >= 100, "1 High -> 100 Low exchange failed, got " + pureLow);
+        ScaleAdapter.exchangeLowToHigh(player, MadraType.PURE);
+        int pureHigh = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.getItem() instanceof MadraScaleItem && MadraScaleItem.getGrade(s) == ScaleDrops.Grade.HIGH
+                    && MadraScaleItem.getMadraType(s) == MadraType.PURE) {
+                pureHigh += s.getCount();
+            }
+        }
+        helper.assertTrue(pureHigh == 1, "100 Low -> 1 High exchange failed, got " + pureHigh);
+
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = SacredArts.MODID, template = "abandoned_shrine")
+    public static void testInternalCyclingStopsWhenMoving(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = createTestPlayer(server, level, "MoveCycleTester");
+        ISacredArtist cap = player.getCapability(ModCapabilities.SACRED_ARTIST)
+                .orElseThrow(() -> new AssertionError("missing capability"));
+
+        var start = helper.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2)).getCenter();
+        player.setPos(start.x, start.y, start.z);
+        cap.setStage(Stage.COPPER);
+        cap.setLevel(5);
+        cap.setHasPath(true);
+        cap.setPath(Path.BLACK_FLAME);
+        cap.setMadra(cap.getMaxMadra());
+
+        // Holding still keeps internal cycling running.
+        cap.setCycleMode(ISacredArtist.CycleMode.INTERNAL);
+        AdvancementHandler.tick(player, cap);
+        AdvancementHandler.tick(player, cap);
+        helper.assertTrue(cap.isInternalCycling(), "Internal cycling should continue while holding still");
+
+        // Moving stops internal cycling immediately.
+        player.setPos(start.x + 0.5, start.y, start.z);
+        AdvancementHandler.tick(player, cap);
+        helper.assertTrue(!cap.isCycling(), "Moving must stop internal cycling");
+
+        // External cycling continues even when moving.
+        cap.setCycleMode(ISacredArtist.CycleMode.EXTERNAL);
+        AdvancementHandler.tick(player, cap);
+        player.setPos(start.x + 1.5, start.y, start.z);
+        AdvancementHandler.tick(player, cap);
+        helper.assertTrue(cap.isExternalCycling(), "Moving must NOT stop external cycling");
 
         helper.succeed();
     }

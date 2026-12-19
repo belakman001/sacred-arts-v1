@@ -1,6 +1,7 @@
 package com.sacredarts.client;
 
 import com.sacredarts.advancement.Stage;
+import com.sacredarts.network.OpenContractPathPacket;
 import com.sacredarts.network.SyncDataPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -61,5 +62,9 @@ public class ClientPacketHandler {
 
     public static void openGuideBookScreen() {
         Minecraft.getInstance().setScreen(new GuideBookScreen());
+    }
+
+    public static void openContractPathScreen(OpenContractPathPacket msg) {
+        Minecraft.getInstance().setScreen(new ContractPathSelectScreen(msg));
     }
 }
